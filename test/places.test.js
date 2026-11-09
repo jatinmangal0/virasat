@@ -53,6 +53,14 @@ test('a place needs a source and a second person before it goes live, and goes b
   assert.ok(!(await publicNames('udaipur')).includes('Lake Pichola'), 'hidden again until re-checked');
 });
 
+test('the public list gives each place a few labelled research columns, never the research notes', async () => {
+  const places = (await t.client()('/api/cities/kolkata/places')).body.places;
+  assert.ok(places.every((p) => Array.isArray(p.more) && !('details' in p)));
+  const writers = places.find((p) => p.name === "Writers' Building");
+  if (writers) assert.ok(writers.more.some(([label, v]) => label === 'Architect or builder' && v === 'Thomas Lyon'));
+  assert.ok(places.flatMap((p) => p.more).every(([, v]) => !/verif|requires|unknown|not yet/i.test(v)));
+});
+
 test("Kolkata keeps only Aksh's hand-picked places on the map; the rest are hidden, not deleted, and can come back", async () => {
   const rows = (await t.db.query("SELECT id, source_type, hidden FROM heritage_places WHERE city_id = 'kolkata'")).rows;
   assert.equal(rows.length, 305, 'nothing is deleted');

@@ -69,11 +69,6 @@ export function renderPlaces() {
     placePins();
   });
   $('#placeLegend [data-list]').addEventListener('click', () => showList(null));
-  // wide screens open on a place with a photo and a description, so the card is never empty
-  if (innerWidth >= 720) {
-    const pick = list.findLastIndex((p) => p.description && photoOf(p.image_url, p.image_original));
-    showPlace(pick >= 0 ? pick : list.findLastIndex((p) => p.description));
-  }
 }
 
 // Places sit on the map where they are. Pins closer than a fingertip are gathered into one numbered
@@ -130,7 +125,7 @@ function showList(ids) {
   const visible = (p) => !box.classList.contains('hide-' + kindOf(p)) && (!isBare(p) || box.classList.contains('show-bare'));
   const items = (ids || cur().places.map((_, i) => i).filter((i) => visible(cur().places[i])))
     .sort((a, b) => cur().places[a].name.localeCompare(cur().places[b].name));
-  $('#placeCard').hidden = true;
+  closePlace();
   panel.innerHTML = `<div class="pl-head"><b>${ids ? `${items.length} places here` : `${items.length} places`}</b>
       <button class="pc-close" aria-label="Close the list">×</button></div>
     <ul>${items.map((i) => { const p = cur().places[i]; return `<li><button data-i="${i}"><i class="k-${kindOf(p)}"></i><span>${esc(p.name)}
@@ -141,6 +136,14 @@ function showList(ids) {
   $('li button', panel)?.focus({ preventScroll: true });
 }
 
+// A tapped pin opens a small card: the photo, what kind of place it is, its name and the start of what the
+// team wrote. Tapping the card opens the big card over the map, with every photo and everything we know.
+const credit = (p, photo) => `<a href="${ctx.esc(photo.page)}" target="_blank" rel="noopener">Photo: ${ctx.esc(p.image_license && !/^See /.test(p.image_license) ? p.image_license : 'Wikimedia Commons')}</a>`;
+const kindLine = (p, tag = 'p') => `<${tag} class="pc-kind k-${kindOf(p)}"><i></i>${ctx.esc(p.subcategory || 'Heritage place')}${p.year ? ` · since ${ctx.esc(p.year)}` : ''}</${tag}>`;
+// every photo the database holds for a place (one each today; the big card is ready for more)
+const photosOf = (p) => [photoOf(p.image_url, p.image_original), ...(p.photos || []).map((x) => photoOf(x.url || x, x.original))]
+  .filter(Boolean).filter((x, i, l) => l.findIndex((y) => y.src === x.src) === i);
+
 export function showPlace(i) {
   const { esc } = ctx, p = cur().places[i], card = $('#placeCard');
   if (!p) return;
@@ -148,19 +151,79 @@ export function showPlace(i) {
   $('#placeList').hidden = true;
   $$('#places .pp').forEach((b) => b.classList.toggle('sel', Number(b.dataset.i) === i));
   placePins();
-  const photo = photoOf(p.image_url, p.image_original);
+  const photo = photosOf(p)[0];
   card.innerHTML = `
     <button class="pc-close" aria-label="Close">×</button>
-    ${photo ? `<figure class="pc-photo"><img src="${esc(photo.src)}" alt="${esc(p.name)}" loading="lazy">
-      <figcaption><a href="${esc(photo.page)}" target="_blank" rel="noopener">Photo: ${esc(p.image_license && !/^See /.test(p.image_license) ? p.image_license : 'Wikimedia Commons')}</a></figcaption></figure>` : ''}
-    <p class="pc-kind k-${kindOf(p)}"><i></i>${esc(p.subcategory || 'Heritage place')}${p.year ? ` · since ${esc(p.year)}` : ''}</p>
-    <h4>${esc(p.name)}</h4>
-    ${p.native_name ? `<p class="pc-native">${esc(p.native_name)}</p>` : ''}
-    <p class="pc-text">${p.description ? esc(p.description) : 'Our team is still writing about this place.'}</p>
-    <p class="pc-foot">${p.source_url ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener">Source</a>` : ''}${p.draft ? '<span class="draft">draft, not yet checked</span>' : ''}</p>`;
+    <button class="pc-open" type="button" aria-label="${esc(p.name)}: read more">
+      ${photo ? `<span class="pc-photo"><img src="${esc(photo.src)}" alt="" loading="lazy"></span>` : ''}
+      <span class="pc-body">
+        ${kindLine(p, 'span')}
+        <b class="pc-name">${esc(p.name)}</b>
+        ${p.native_name ? `<span class="pc-native">${esc(p.native_name)}</span>` : ''}
+        <span class="pc-text">${p.description ? esc(p.description) : 'Our team is still writing about this place.'}</span>
+        <span class="pc-more">Tap to read more <span aria-hidden="true">→</span></span>
+      </span>
+    </button>`;
   card.hidden = false;
-  $('img', card)?.addEventListener('error', (ev) => ev.target.closest('figure').remove());
-  $('.pc-close', card).addEventListener('click', () => { card.hidden = true; $$('#places .pp.sel').forEach((b) => b.classList.remove('sel')); });
-  card.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
+  card.classList.toggle('no-photo', !photo);
+  $('img', card)?.addEventListener('error', (ev) => { ev.target.closest('.pc-photo').hidden = true; card.classList.add('no-photo'); });
+  $('.pc-close', card).addEventListener('click', () => closePlace());
+  $('.pc-open', card).addEventListener('click', () => openPlace(i));
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) card.animate([{ opacity: 0, transform: 'translateY(14px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
+// The big card, over the map (a little of the map still shows round it). Photos first, then the facts.
+export function openPlace(i) {
+  const { esc } = ctx, p = cur().places[i], box = $('#placeMore');
+  if (!p) return;
+  const photos = photosOf(p);
+  const facts = p.more || [];   // labelled research columns (server/api/places.js); the year is in the kind line
+  box.innerHTML = `
+    <div class="pm-back" data-close></div>
+    <article class="pm-card${photos.length ? '' : ' no-photo'}" role="dialog" aria-modal="true" aria-labelledby="pmName" tabindex="-1">
+      <button class="pc-close pm-close" data-close aria-label="Close">×</button>
+      ${photos.length ? `<div class="pm-photos">
+        <div class="pm-strip">${photos.map((ph, k) => `<figure class="pm-photo"><img src="${esc(ph.src.replace(/([?&]width=)640\b/, '$11280').replace(',w_640/', ',w_1280/'))}" alt="${k ? '' : esc(p.name)}" loading="lazy">
+          <figcaption>${credit(p, ph)}</figcaption></figure>`).join('')}</div>
+        ${photos.length > 1 ? `<div class="pm-dots">${photos.map((_, k) => `<button type="button" data-k="${k}" aria-label="Photo ${k + 1} of ${photos.length}"></button>`).join('')}</div>` : ''}
+      </div>` : ''}
+      <div class="pm-info">
+        ${kindLine(p)}
+        <h2 id="pmName">${esc(p.name)}</h2>
+        ${p.native_name ? `<p class="pc-native">${esc(p.native_name)}</p>` : ''}
+        <p class="pm-text">${p.description ? esc(p.description) : 'Our team is still writing about this place.'}</p>
+        ${facts.length ? `<dl class="pm-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+        <p class="pc-foot">${p.source_url ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener">Source</a>` : ''}${p.draft ? '<span class="draft">draft, not yet checked</span>' : ''}</p>
+      </div>
+    </article>`;
+  box.hidden = false;
+  $$('[data-close]', box).forEach((b) => b.addEventListener('click', () => closePlace(true)));
+  // a photo that will not load is left out; with none left, the words take the whole card
+  $$('img', box).forEach((img) => img.addEventListener('error', () => {
+    img.closest('figure').hidden = true;
+    if (!$$('.pm-photo', box).some((f) => !f.hidden)) $('.pm-card', box)?.classList.add('no-photo');
+  }));
+  const strip = $('.pm-strip', box);
+  if (strip) {
+    const dots = $$('.pm-dots button', box);
+    dots.forEach((d) => d.addEventListener('click', () => strip.scrollTo({ left: strip.clientWidth * Number(d.dataset.k), behavior: 'smooth' })));
+    const mark = () => { const k = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)); dots.forEach((d, j) => d.setAttribute('aria-current', j === k)); };
+    strip.addEventListener('scroll', mark, { passive: true });
+    mark();
+  }
+  ctx.sound?.tap();
+  $('.pm-card', box).focus({ preventScroll: true });
+}
+
+// Close the big card (keepSmall: the small card stays, as when backing out of the big one), or both.
+export function closePlace(keepSmall = false) {
+  const more = $('#placeMore');
+  const wasOpen = more && !more.hidden;
+  if (more) { more.hidden = true; more.innerHTML = ''; }
+  if (keepSmall && wasOpen) { $('#placeCard .pc-open')?.focus({ preventScroll: true }); return; }
+  const card = $('#placeCard');
+  if (!card) return;
+  card.hidden = true;
+  $$('#places .pp.sel').forEach((b) => b.classList.remove('sel'));
+  if (cur()?.story) cur().story.place = null;
+}
