@@ -1739,3 +1739,16 @@ body.is-night .ex-tip { background: var(--cream); color: var(--ink); }
   .explore .gm-hub { grid-template-columns: minmax(0, 1fr); }
   .explore .gm-back { white-space: nowrap; }
 }
+/* Timeline on phones (9 Nov): an entry with "The record" and "The memory" kept the desktop's upward shift, so
+   its text slid up over the photo and under the Back button. On phones every entry now sits at the bottom, and
+   fitEvent() in city.js shrinks the photo (or the type, for the longest entries) so the two never overlap. */
+@media (max-width: 720px) {
+  .ev-info.two-sides { transform: none; }
+  .ev-info.tight .ev-year { font-size: 40px; }
+  .ev-info.tight h3 { font-size: 20px; margin: 6px 0 6px; }
+  .ev-info.tight .side { padding: 6px 9px; gap: 2px; }
+  .ev-info.tight .side p, .ev-info.tight .ev-text { font-size: 13.5px; line-height: 1.42; }
+  .ev-info.tight .argued { font-size: 13px; line-height: 1.42; margin-top: 6px; }
+  .ev-info.tight .ev-count { margin-top: 6px; }
+  .ev.no-media .ev-media { display: none; }
+}
