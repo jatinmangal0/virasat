@@ -1,16 +1,45 @@
 // Heritage places: Aksh's researched list of sites, crafts and food spots, each with a map position.
 // Editing and verifying go through the shared routes in admin.js (/api/admin/places/...); this file
-// only lists them. The public list holds verified places only, like facts.
+// only lists them. The public list holds verified places only, like facts, and never hidden ones.
 import { json, err } from './router.js';
+
+// A place's big card on the Explore map shows a few more of the research columns (details), each under a
+// plain label. Only these columns, and only values that are not research notes ("verify", "to research", ...).
+export const MORE_COLUMNS = [
+  ['Neighbourhood', 'Neighbourhood'],
+  ['Region_Zone', 'Part of the city'],
+  ['Royal_Patron', 'Patron'],
+  ['Architect_Builder', 'Architect or builder'],
+  ['Key_Historical_Figures', 'People linked to it'],
+  ['Defensive_Typology', 'Kind of fort'],
+  ['Associated_Festivals', 'Festivals'],
+  ['Artisanal_Community_Name', 'Who keeps it alive'],
+  ['Transmission_Mode', 'Passed down by'],
+  ['Primary_Materials_Used', 'Materials'],
+  ['Tags', 'Known for'],
+  ['UNESCO_ICH_Domain', 'Kind of heritage'],
+  ['Adaptive_Reuse_Status', 'Today'],
+];
+const NOTE = /verif|requires|unknown|not yet|to research|tbd|not applicable|assess|\?/i;
+export function moreOf(details, style) {
+  const d = details || {}, out = [];
+  if (style && !NOTE.test(style)) out.push(['Style', style]);
+  for (const [k, label] of MORE_COLUMNS) {
+    const v = typeof d[k] === 'string' ? d[k].trim() : '';
+    if (v && !NOTE.test(v)) out.push([label, v]);
+  }
+  return out;
+}
 
 export default function places(r, { db }) {
   r.get('/api/cities/:id/places', { cache: 60 }, async ({ params }) => {
     const rows = (await db.query(`SELECT p.id, p.name, p.native_name, p.category, p.subcategory, p.description,
         p.latitude, p.longitude, p.year, p.image_url, p.image_license, p.source_url,
-        p.details->>'image_original' AS image_original
+        p.details->>'image_original' AS image_original, p.style, p.details
       FROM heritage_places p JOIN cities c ON c.id = p.city_id
-      WHERE p.city_id = $1 AND c.published AND p.status = 'verified' ORDER BY p.sort_order, p.id`, [params.id])).rows;
-    return json(200, { places: rows });
+      WHERE p.city_id = $1 AND c.published AND p.status = 'verified' AND NOT p.hidden ORDER BY p.sort_order, p.id`, [params.id])).rows;
+    const places = rows.map(({ details, style, ...p }) => ({ ...p, more: moreOf(details, style) }));
+    return json(200, { places });
   });
 
   r.get('/api/admin/cities/:id/places', { role: 'editor' }, async ({ params }) => {
