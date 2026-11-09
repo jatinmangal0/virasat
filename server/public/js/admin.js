@@ -654,7 +654,7 @@ async function renderTeam() {
 async function renderLog() {
   $('#view').innerHTML = '<p class="muted">Loading…</p>';
   const r = await api('/api/admin/log');
-  const words = { create: 'added', update: 'changed', verify: 'verified', unverify: 'took off the website', delete: 'deleted', role: 'changed the role of' };
+  const words = { create: 'added', update: 'changed', verify: 'verified', unverify: 'took off the website', delete: 'deleted', role: 'changed the role of', hide: 'hid from the map' };
   $('#view').innerHTML = `
     <p class="muted">The last 200 changes, newest first. The database keeps the full before-and-after of each one.</p>
     <div class="table-wrap"><table>
@@ -704,7 +704,7 @@ async function renderPlaces() {
     const items = all.filter(match);
     $('#placeList').innerHTML = items.map((p) => `
       <article class="item ${p.status === 'verified' ? 'verified' : ''}">
-        <h4>${esc(p.name)}${p.native_name ? ` <span class="muted" style="font-weight:400">${esc(p.native_name)}</span>` : ''} ${badge(p)}</h4>
+        <h4>${esc(p.name)}${p.native_name ? ` <span class="muted" style="font-weight:400">${esc(p.native_name)}</span>` : ''} ${badge(p)}${p.hidden ? ' <span class="badge">Hidden from the map</span>' : ''}</h4>
         <div class="meta">${esc([p.subcategory, p.year, p.code].filter(Boolean).join(' · '))}</div>
         ${p.description ? `<p>${esc(p.description)}</p>` : '<p class="muted">No description yet.</p>'}
         ${photoSlots('places', p, { add: true })}${p.image_url && p.image_license ? `<div class="meta">Photo: ${esc(p.image_license)}</div>` : ''}
@@ -731,8 +731,9 @@ function editPlace(p) {
     { name: 'latitude', label: 'Latitude', type: 'text', value: p?.latitude ?? '', hint: 'e.g. 24.5764 (right-click the place on openstreetmap.org to copy it)' },
     { name: 'longitude', label: 'Longitude', type: 'text', value: p?.longitude ?? '', hint: 'e.g. 73.6835' },
     { name: 'sourceUrl', label: 'Source link', type: 'url', value: p?.source_url ?? '', hint: 'where a teammate can check this' },
+    { name: 'hidden', label: 'On the map', type: 'select', value: p?.hidden ? 'true' : 'false', options: [['false', 'Show it'], ['true', 'Hide it (kept here, not shown)']] },
   ], async (v) => {
-    const body = { ...v, cityId: state.city };
+    const body = { ...v, cityId: state.city, hidden: v.hidden === 'true' };
     const r = p ? await api(`/api/admin/places/${p.id}`, body, 'PUT') : await api('/api/admin/places', body);
     if (!r.ok) return r.data.error;
     toast(r.data.backToCheck ? 'Saved. Because it changed, it needs to be checked again.' : p ? 'Saved.' : 'Added. A teammate now needs to verify it.');
