@@ -21,7 +21,7 @@ test('every place from both workbooks is imported; only sourced places without r
   const live = (await t.db.query("SELECT * FROM heritage_places WHERE status = 'verified'")).rows;
   assert.ok(live.length > 200 && live.every((p) => p.source_url && !/verify|review notes/i.test(p.description)));
   assert.equal((await publicNames('udaipur')).length, 0, 'no Udaipur place has a source yet');
-  assert.equal((await publicNames('kolkata')).length, live.length);
+  assert.equal((await publicNames('kolkata')).length, live.filter((p) => !p.hidden).length, 'hidden places stay off the map');
   const log = async (action) => (await t.db.query("SELECT COUNT(*)::int AS n FROM content_log WHERE entity = 'place' AND action = $1", [action])).rows[0].n;
   assert.equal(await log('verify'), 325);
   assert.equal(await log('unverify'), 325 - live.length, 'each place sent back is in History');
@@ -60,3 +60,26 @@ test('the public list gives each place a few labelled research columns, never th
   if (writers) assert.ok(writers.more.some(([label, v]) => label === 'Architect or builder' && v === 'Thomas Lyon'));
   assert.ok(places.flatMap((p) => p.more).every(([, v]) => !/verif|requires|unknown|not yet/i.test(v)));
 });
+
+test("Kolkata keeps only Aksh's hand-picked places on the map; the rest are hidden, not deleted, and can come back", async () => {
+  const rows = (await t.db.query("SELECT id, source_type, hidden FROM heritage_places WHERE city_id = 'kolkata'")).rows;
+  assert.equal(rows.length, 305, 'nothing is deleted');
+  assert.ok(rows.every((p) => p.hidden === (p.source_type !== 'Seed (manual)')));
+  assert.equal(rows.filter((p) => !p.hidden).length, 75);
+  assert.equal((await t.db.query("SELECT COUNT(*)::int AS n FROM heritage_places WHERE city_id = 'udaipur' AND hidden")).rows[0].n, 0);
+  assert.equal((await t.db.query("SELECT COUNT(*)::int AS n FROM content_log WHERE entity = 'place' AND action = 'hide'")).rows[0].n, 230);
+
+  const hid = (await t.db.query("SELECT id, name FROM heritage_places WHERE city_id = 'kolkata' AND hidden ORDER BY id LIMIT 1")).rows[0];
+  await t.db.query("UPDATE heritage_places SET status = 'verified', source_url = 'https://example.org' WHERE id = $1", [hid.id]);
+  assert.ok(!(await publicNames('kolkata')).includes(hid.name), 'a hidden place stays off the map even when checked');
+  const shown = await asha(`/api/admin/places/${hid.id}`, { ...(await placeBody(hid.id)), hidden: false }, 'PUT');
+  assert.equal(shown.status, 200);
+  assert.equal(shown.body.backToCheck, false, 'showing a place again is not a rewording');
+  assert.ok((await publicNames('kolkata')).includes(hid.name));
+});
+
+async function placeBody(id) {
+  const p = (await t.db.query('SELECT * FROM heritage_places WHERE id = $1', [id])).rows[0];
+  return { cityId: p.city_id, name: p.name, subcategory: p.subcategory, description: p.description,
+    latitude: p.latitude ?? '', longitude: p.longitude ?? '', sourceUrl: p.source_url };
+}

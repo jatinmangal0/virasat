@@ -33,8 +33,8 @@ export default function admin(r, { db, adminSetupCode }) {
         (SELECT COUNT(*)::int FROM quiz_questions q WHERE q.city_id = c.id AND q.status = 'needs_check') AS quiz_to_check,
         (SELECT COUNT(*)::int FROM timeline_events e WHERE e.city_id = c.id AND e.status = 'verified') AS timeline_verified,
         (SELECT COUNT(*)::int FROM timeline_events e WHERE e.city_id = c.id AND e.status = 'needs_check') AS timeline_to_check,
-        (SELECT COUNT(*)::int FROM heritage_places p WHERE p.city_id = c.id AND p.status = 'verified') AS places_verified,
-        (SELECT COUNT(*)::int FROM heritage_places p WHERE p.city_id = c.id AND p.status = 'needs_check') AS places_to_check,
+        (SELECT COUNT(*)::int FROM heritage_places p WHERE p.city_id = c.id AND p.status = 'verified' AND NOT p.hidden) AS places_verified,
+        (SELECT COUNT(*)::int FROM heritage_places p WHERE p.city_id = c.id AND p.status = 'needs_check' AND NOT p.hidden) AS places_to_check,
         (c.draft IS NOT NULL)::int AS letter_to_check
       FROM cities c ORDER BY c.sort_order, c.id`)).rows;
     return json(200, { cities: rows });
@@ -197,13 +197,14 @@ export default function admin(r, { db, adminSetupCode }) {
         const coord = (v, max) => (v === '' || v == null ? null : Number.isFinite(Number(v)) && Math.abs(Number(v)) <= max ? Number(v) : NaN);
         const out = { city_id: text(b.cityId, 40), name: text(b.name, 160), subcategory: text(b.subcategory, 120),
           description: text(b.description, 1500), latitude: coord(b.latitude, 90), longitude: coord(b.longitude, 180),
-          source_url: text(b.sourceUrl, 500) };
+          source_url: text(b.sourceUrl, 500), hidden: b.hidden === true || b.hidden === 'true' };
         if (!out.name) return { error: 'A place needs a name.' };
         if (Number.isNaN(out.latitude) || Number.isNaN(out.longitude)) return { error: 'Latitude and longitude must be numbers, like 24.5764 and 73.6835.' };
         if (!(await one('SELECT 1 FROM cities WHERE id = $1', [out.city_id], c))) return { error: 'Pick a city.' };
         return out;
       },
-      columns: ['city_id', 'name', 'subcategory', 'description', 'latitude', 'longitude', 'source_url'],
+      // Hiding or showing a place is not a rewording, so it does not send the place back to be checked.
+      columns: ['city_id', 'name', 'subcategory', 'description', 'latitude', 'longitude', 'source_url', 'hidden'],
       wording: ['city_id', 'name', 'subcategory', 'description', 'latitude', 'longitude', 'source_url'],
       // A place has one photo: image_url, its credit in image_license, and the page the credit links to in
       // details.image_original (where the Cloudinary copy keeps it too). An old page link is removed, never
@@ -350,14 +351,15 @@ export default function admin(r, { db, adminSetupCode }) {
       ['fact', 'facts', 'facts', "x.title AS label, x.body AS text, s.city_id AS city", 'JOIN sections s ON s.id = x.section_id'],
       ['quiz', 'quiz', 'quiz_questions', "x.question AS label, x.options::text AS text, x.city_id AS city", ''],
       ['timeline', 'timeline', 'timeline_events', "x.year_label || ' · ' || x.title AS label, x.body AS text, x.city_id AS city", ''],
-      ['place', 'places', 'heritage_places', "x.name AS label, x.description AS text, x.city_id AS city", ''],
+      // Hidden places are kept off the map, so they wait in the Places tab rather than here.
+      ['place', 'places', 'heritage_places', "x.name AS label, x.description AS text, x.city_id AS city", '', 'AND NOT x.hidden'],
       ['greeting', 'greetings', 'greetings', "x.word || ' (' || x.language || ')' AS label, x.native AS text, '' AS city", ''],
     ];
     const items = [];
-    for (const [entity, path, table, cols, join] of KINDS) {
+    for (const [entity, path, table, cols, join, also = ''] of KINDS) {
       const rows = (await db.query(`SELECT x.id, x.source_url, x.updated_at, x.authors, ${cols},
           (SELECT l.after FROM content_log l WHERE l.entity = $1 AND l.entity_id = x.id::text AND l.action = 'verify' ORDER BY l.at DESC, l.id DESC LIMIT 1) AS was_live
-        FROM ${table} x ${join} WHERE x.status = 'needs_check' ORDER BY x.updated_at DESC LIMIT 400`, [entity])).rows;
+        FROM ${table} x ${join} WHERE x.status = 'needs_check' ${also} ORDER BY x.updated_at DESC LIMIT 400`, [entity])).rows;
       for (const x of rows) {
         const was = x.was_live;
         const wasText = was && (was.body ?? was.description ?? (was.options ? JSON.stringify(was.options) : null) ?? was.native ?? null);
