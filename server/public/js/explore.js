@@ -1,12 +1,16 @@
 // A city's Explore page, at its own address (/kolkata/explore). It opens from the end of the timeline, or
-// straight from a shared link. Three tabs: the Map of the city's heritage places, Flashcards to learn the
-// city's facts and history, and Games built from the same checked content (/kolkata/explore#cards, #games).
+// straight from a shared link.
+//
+// The page is the city's map, edge to edge (redesigned 9 Nov from Jatin's sketch). Everything else floats over
+// it: down the left side, on a blurred strip of the map, a round Back button, a round Search button and a pill
+// menu (Map, Flashcards, Games) where a glass circle slides to the open one, like iOS. Flashcards and Games
+// open as a panel over the map (/kolkata/explore#cards, #games).
 //
 // The map: the city's outline drawn as a marigold thread that inks itself in, its lakes and river, and the
-// team's heritage places as pins (places.js does the pins, the list and each place's card). It zooms (wheel,
-// pinch, the + and − buttons) and pans (drag), and a search box finds any place by name.
+// team's heritage places as pins (places.js does the pins, the list, a pin's small card and its big card).
+// It zooms (wheel, pinch, the + and − buttons) and pans (drag), and Search finds any place by name.
 import { $, $$, clamp, reduced } from './lib.js';
-import { initPlaces, loadPlaces, placePins, showPlace, isBare } from './places.js';
+import { initPlaces, loadPlaces, placePins, showPlace, closePlace, isBare } from './places.js';
 import { fitCity, cityMapSVG, cityTilesHTML, mountTiles, streetMapOn, MAP_CREDIT } from './citymap.js';
 import { renderCards } from './explore-cards.js';
 import { renderGames } from './explore-games.js';
@@ -15,6 +19,17 @@ import { mountSwitch } from './night.js';
 let ctx;          // what app.js shares: state, CITIES, esc, sound, onClose
 let run = null;   // the open page: { id, c, places, history, tab, view, story: { outline, g, place } }
 
+// line icons for the menu (they take the text colour)
+const ICON = {
+  map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  cards: '<rect x="3" y="7" width="13" height="14" rx="2.2"/><path d="M8 7V5.2A2.2 2.2 0 0 1 10.2 3h8.6A2.2 2.2 0 0 1 21 5.2v10.6a2.2 2.2 0 0 1-2.2 2.2H16"/>',
+  games: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/>',
+  back: '<path d="M19 12H5M11 5l-7 7 7 7"/>',
+  find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
+};
+const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+// the menu: more options can be added here later; each needs an icon and a panel renderer
 const TABS = [['map', 'Map'], ['cards', 'Flashcards'], ['games', 'Games']];
 const MAX_ZOOM = 8;
 
@@ -33,47 +48,50 @@ export function openExplore(id, { fromCity = false } = {}) {
   run = { id, c, places: [], history: null, tab: null, view: { z: 1, x: 0.5, y: 0.5 }, story: { outline: null, g: { mob: innerWidth < 720 }, place: null } };
   const page = $('#explore');
   page.style.setProperty('--accent', c.accent);
+  const back = fromCity ? `Back to ${c.name}'s letter` : 'Back to the street';
   page.innerHTML = `
-    <header class="ex-top">
-      <button class="post-back" id="exBack">← ${fromCity ? `Back to ${esc(c.name)}'s letter` : 'Back to the street'}</button>
-      <button class="post-night ex-night" id="exNight" type="button"></button>
-      <div class="ex-title"><small>Virasat Dak · Explore</small><h1 id="exTitle">${esc(c.name)}${c.native ? ` <span class="native">${esc(c.native)}</span>` : ''}</h1></div>
-      <nav class="ex-tabs" role="tablist" aria-label="Explore ${esc(c.name)}">
-        ${TABS.map(([t, label]) => `<button class="ex-tab" role="tab" id="exTab-${t}" data-tab="${t}" aria-controls="exPanel-${t}">${label}</button>`).join('')}
-      </nav>
-    </header>
-    <section class="ex-panel ex-map-wrap" id="exPanel-map" role="tabpanel" aria-labelledby="exTab-map" hidden>
-      <div class="ex-tools">
-        <div class="ex-search" role="search">
+    <section class="ex-map-wrap" id="exPanel-map" role="tabpanel" aria-labelledby="exTab-map">
+      <div class="ex-map" id="exMap">
+        <div class="ex-stage" id="exStage">
+          <div class="ex-tiles" id="exTiles" aria-hidden="true"></div>
+          <svg class="ex-svg" id="exSvg" aria-hidden="true"></svg>
+          <div class="places" id="places"></div>
+        </div>
+      </div>
+      <div class="ex-head">
+        <h1 class="ex-title" id="exTitle">${esc(c.name)}${c.native ? ` <span class="native">${esc(c.native)}</span>` : ''}</h1>
+        <div class="place-legend" id="placeLegend"></div>
+      </div>
+      <div class="ex-zoom" aria-label="Zoom the map">
+        <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" data-zoom="reset" aria-label="Show the whole city" title="Whole city">⤢</button>
+      </div>
+      <p class="ex-note" id="mapNote" aria-live="polite">Loading ${esc(c.name)}'s heritage places…</p>
+      <p class="map-credit" id="exCredit">${MAP_CREDIT}${c.outlineSource ? ` · <button type="button" class="ex-src-btn" aria-expanded="false" aria-controls="exSrc">Sources</button>` : ''}</p>
+      ${c.outlineSource ? `<p class="ex-src" id="exSrc" hidden>City outline: ${esc(c.outlineSource.replace(/: https?:\/\/\S+$/, ''))}${c.waterSource ? ` · ${esc(c.waterSource)}` : ''}</p>` : ''}
+      <aside class="place-list" id="placeList" hidden></aside>
+      <aside class="place-card" id="placeCard" aria-live="polite" hidden></aside>
+    </section>
+    <section class="ex-panel ex-cards-wrap" id="exPanel-cards" role="tabpanel" aria-labelledby="exTab-cards" hidden></section>
+    <section class="ex-panel ex-games-wrap" id="exPanel-games" role="tabpanel" aria-labelledby="exTab-games" hidden></section>
+    <div class="place-more" id="placeMore" hidden></div>
+    <div class="ex-rail-blur" aria-hidden="true"></div>
+    <nav class="ex-rail" aria-label="Explore ${esc(c.name)}">
+      <button class="ex-round" id="exBack" type="button" aria-label="${esc(back)}" title="${esc(back)}">${svg('back')}</button>
+      <div class="ex-search" role="search">
+        <button class="ex-round" id="exFindBtn" type="button" aria-label="Find a place" title="Find a place" aria-expanded="false" aria-controls="exFindBox">${svg('find')}</button>
+        <div class="ex-find-box" id="exFindBox" hidden>
           <input id="exFind" type="search" placeholder="Find a place in ${esc(c.name)}…" autocomplete="off" aria-label="Find a place" aria-controls="exFound" aria-expanded="false">
           <ul class="ex-found" id="exFound" role="listbox" hidden></ul>
         </div>
-        <button class="chip ex-surprise" id="exSurprise" type="button">✦ Surprise me</button>
       </div>
-      <div class="place-legend" id="placeLegend"></div>
-      <div class="ex-grid">
-        <div class="ex-map" id="exMap">
-          <div class="ex-stage" id="exStage">
-            <div class="ex-tiles" id="exTiles" aria-hidden="true"></div>
-            <svg class="ex-svg" id="exSvg" aria-hidden="true"></svg>
-            <div class="places" id="places"></div>
-          </div>
-          <div class="ex-zoom" aria-label="Zoom the map">
-            <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
-            <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
-            <button type="button" data-zoom="reset" aria-label="Show the whole city" title="Whole city">⤢</button>
-          </div>
-          <p class="map-credit" id="exCredit">${MAP_CREDIT}</p>
-          <p class="ex-hint" id="exHint">Drag to move · pinch or scroll to zoom</p>
-          <aside class="place-list" id="placeList" hidden></aside>
-        </div>
-        <aside class="place-card" id="placeCard" aria-live="polite" hidden></aside>
+      <div class="ex-tabs" role="tablist" aria-orientation="vertical" aria-label="Explore ${esc(c.name)}">
+        <span class="ex-glass" aria-hidden="true"></span>
+        ${TABS.map(([t, label]) => `<button class="ex-tab" role="tab" id="exTab-${t}" data-tab="${t}" aria-controls="exPanel-${t}" aria-label="${label}">${svg(t)}<span class="ex-tip">${label}</span></button>`).join('')}
       </div>
-      <p class="ex-note" id="mapNote">Loading ${esc(c.name)}'s heritage places…</p>
-      ${c.outlineSource ? `<p class="ex-src">City outline: ${esc(c.outlineSource.replace(/: https?:\/\/\S+$/, ''))}${c.waterSource ? ` · ${esc(c.waterSource)}` : ''}</p>` : ''}
-    </section>
-    <section class="ex-panel ex-cards-wrap" id="exPanel-cards" role="tabpanel" aria-labelledby="exTab-cards" hidden></section>
-    <section class="ex-panel ex-games-wrap" id="exPanel-games" role="tabpanel" aria-labelledby="exTab-games" hidden></section>`;
+    </nav>
+    <button class="post-night ex-night" id="exNight" type="button"></button>`;
   page.hidden = false;
   page.scrollTop = 0;
   document.body.classList.add('locked');
@@ -82,12 +100,17 @@ export function openExplore(id, { fromCity = false } = {}) {
   mountSwitch($('#exNight'));
   $$('.ex-tab', page).forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab, true)));
   $('.ex-tabs', page).addEventListener('keydown', (e) => {
-    const i = TABS.findIndex(([t]) => t === run.tab), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const i = TABS.findIndex(([t]) => t === run.tab), d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     if (!d) return;
     e.preventDefault();
     const next = TABS[(i + d + TABS.length) % TABS.length][0];
     showTab(next, true);
     $(`#exTab-${next}`).focus();
+  });
+  $('.ex-src-btn', page)?.addEventListener('click', (e) => {
+    const src = $('#exSrc'), open = src.hidden;
+    src.hidden = !open;
+    e.currentTarget.setAttribute('aria-expanded', open);
   });
   setupMapControls();
   const me = run;
@@ -112,28 +135,52 @@ export function closeExplore() {
   if ($('#city').hidden) document.body.classList.remove('locked');
 }
 
-// The tabs. The address keeps the open tab (#cards, #games), so a link can open straight on the games.
+// Escape closes what is on top first (a place's big card, the search box), then leaves the page (app.js).
+addEventListener('keydown', (e) => {
+  if (!run || e.key !== 'Escape') return;
+  const more = $('#placeMore'), box = $('#exFindBox');
+  if (more && !more.hidden) { e.stopImmediatePropagation(); closePlace(true); }
+  else if (box && !box.hidden) { e.stopImmediatePropagation(); closeFind(); $('#exFindBtn').focus(); }
+}, true);
+
+// The menu. The map is always underneath; Flashcards and Games open over it. The address keeps the open
+// option (#cards, #games), so a link can open straight on the games.
 function showTab(tab, byHand) {
   if (!run || run.tab === tab) return;
   run.onLeave?.();
   run.onLeave = run.onResize = null;
-  const first = !run.drawn && tab === 'map';
+  const first = !run.drawn;
   run.tab = tab;
-  for (const [t] of TABS) {
+  TABS.forEach(([t], i) => {
     const on = t === tab;
     $(`#exTab-${t}`).classList.toggle('on', on);
     $(`#exTab-${t}`).setAttribute('aria-selected', on);
     $(`#exTab-${t}`).tabIndex = on ? 0 : -1;
-    $(`#exPanel-${t}`).hidden = !on;
-  }
+    if (t !== 'map') $(`#exPanel-${t}`).hidden = !on;
+    if (on) $('.ex-tabs').style.setProperty('--at', i);
+  });
+  const page = $('#explore');
+  page.dataset.tab = tab;
+  // under a panel the map is only a backdrop: out of the way of keyboards and screen readers
+  $('#exPanel-map').inert = tab !== 'map';
+  if (tab !== 'map') closePlace(true);
   if (byHand) {
     history.replaceState(history.state, '', location.pathname + location.search + (tab === 'map' ? '' : `#${tab}`));
     ctx.sound?.tap();
   }
+  // the map is drawn first whatever opens, so it is there behind the panels
+  if (first || tab === 'map') { layout(first); run.drawn = true; }
+  if (tab === 'map') return;
   const shared = { ctx, run, panel: $(`#exPanel-${tab}`), showTab: (t) => showTab(t, true) };
-  if (tab === 'map') { layout(first); run.drawn = true; }
-  else if (tab === 'cards') renderCards(shared);
+  if (tab === 'cards') renderCards(shared);
   else renderGames(shared);
+}
+
+// What the floating buttons cover at each edge of the map, so the whole city is fitted clear of them.
+function safeArea() {
+  const box = $('#exMap').getBoundingClientRect(), r = (el) => el?.getBoundingClientRect();
+  const rail = r($('.ex-rail')), head = r($('.ex-head'));
+  return { l: rail ? rail.right - box.left + 8 : 0, t: head ? head.bottom - box.top : 0, r: innerWidth < 720 ? 8 : 70, b: 28 };
 }
 
 // Fit the outline (and its water) into the map box at the current zoom, draw it, and put the pins where they belong.
@@ -142,7 +189,8 @@ function layout(first = false) {
   if (!run || !box || run.tab !== 'map') return;
   const W = box.clientWidth, H = box.clientHeight;
   run.story.g = { mob: innerWidth < 720, W, H };
-  const m = fitCity(run.c, W, H, run.view);
+  run.safe = safeArea();
+  const m = fitCity(run.c, W, H, run.view, run.safe);
   if (!m) { $('#exSvg').innerHTML = ''; run.story.outline = null; return; }
   run.map = m;
   run.story.outline = { project: m.project, toXY: m.toXY };
@@ -156,7 +204,6 @@ function layout(first = false) {
   svg.innerHTML = cityMapSVG(m, ctx.esc, { id: 'ex', street });
   svg.classList.toggle('inking', first);
   $('#exMap').classList.toggle('zoomed', run.view.z > 1.01);
-  $('#exMap').style.touchAction = run.view.z > 1.01 ? 'none' : 'pan-y';
   placePins();
   // pins rise once the edge has inked itself in
   setTimeout(() => $('#places')?.classList.add('on'), first ? 1400 : 0);
@@ -215,7 +262,7 @@ function setupMapControls() {
   }, { passive: false });
 
   map.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.ex-zoom, .place-list') || !run.map) return;
+    if (!run.map) return;
     ptrs.set(e.pointerId, local(e));
     dragged = false;
     start = { pts: new Map(ptrs), g: g ? { ...g } : { s: 1, tx: 0, ty: 0 } };
@@ -229,7 +276,6 @@ function setupMapControls() {
     const mid = (l) => [l.reduce((a, p) => a + p[0], 0) / l.length, l.reduce((a, p) => a + p[1], 0) / l.length];
     const [mx, my] = mid(now), [wx, wy] = mid(was);
     const f = ids.length > 1 ? Math.hypot(now[0][0] - now[1][0], now[0][1] - now[1][1]) / Math.max(1, Math.hypot(was[0][0] - was[1][0], was[0][1] - was[1][1])) : 1;
-    // one finger at the whole-city view is left to scroll the page (touch-action: pan-y)
     if (!dragged && Math.hypot(mx - wx, my - wy) < 6 && Math.abs(f - 1) < 0.04) return;
     if (!dragged) { dragged = true; try { map.setPointerCapture(e.pointerId); } catch { /* the pointer may be gone */ } }
     let s = start.g.s * f;
@@ -249,7 +295,7 @@ function setupMapControls() {
   // a drag that ends on a pin is not a tap on the pin
   map.addEventListener('click', (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
 
-  $$('.ex-zoom button', map).forEach((b) => b.addEventListener('click', () => {
+  $$('.ex-zoom button').forEach((b) => b.addEventListener('click', () => {
     if (!run.map) return;
     const { W, H } = run.map;
     if (b.dataset.zoom === 'reset') run.flyTo({ z: 1, x: 0.5, y: 0.5 });
@@ -287,23 +333,37 @@ function setupMapControls() {
   });
   found.addEventListener('click', (e) => { const li = e.target.closest('li[data-i]'); if (li) goPlace(Number(li.dataset.i)); });
   find.addEventListener('blur', () => setTimeout(close, 150));
-  const goPlace = (i) => { close(); find.value = run.places[i].name; find.blur(); flyToPlace(i); };
+  const goPlace = (i) => { close(); find.blur(); closeFind(); flyToPlace(i); };
 
-  $('#exSurprise').addEventListener('click', () => {
-    const told = run.places.map((p, i) => [p, i]).filter(([p]) => p.description && !isBare(p) && fitCity(run.c, 100, 100).project(p.longitude, p.latitude));
-    if (!told.length) return;
-    let pick;
-    do pick = told[Math.floor(Math.random() * told.length)][1]; while (told.length > 1 && pick === run.story.place);
-    ctx.sound?.tap();
-    flyToPlace(pick);
+  // the round Search button opens the box beside it; picking a place, Escape or tapping away closes it
+  const btn = $('#exFindBtn');
+  btn.addEventListener('click', () => {
+    if (!$('#exFindBox').hidden) { closeFind(); return; }
+    $('#exFindBox').hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    btn.classList.add('on');
+    find.focus();
   });
+  find.addEventListener('blur', () => setTimeout(() => {
+    if (!find.value.trim() && document.activeElement !== find && document.activeElement !== btn) closeFind();
+  }, 160));
+}
+
+function closeFind() {
+  const box = $('#exFindBox');
+  if (!box || box.hidden) return;
+  box.hidden = true;
+  $('#exFound').hidden = true;
+  $('#exFind').value = '';
+  $('#exFindBtn').setAttribute('aria-expanded', 'false');
+  $('#exFindBtn').classList.remove('on');
 }
 
 // Zoom in on one place, light its pin and open its card.
 function flyToPlace(i) {
   const p = run.places[i];
   if (!p || !run.map) return;
-  const { W, H } = run.map, base = fitCity(run.c, W, H);
+  const { W, H } = run.map, base = fitCity(run.c, W, H, undefined, run.safe);
   const [x, y] = base.toXY(p.longitude, p.latitude);
   // a hidden kind or an unwritten place would not show its pin, so show it
   $('#places').classList.remove(`hide-${$(`#places .pp[data-i="${i}"]`)?.className.match(/k-(\w+)/)?.[1]}`);
@@ -311,5 +371,4 @@ function flyToPlace(i) {
   if (isBare(p)) { $('#places').classList.add('show-bare'); $('#placeLegend [data-bare]')?.setAttribute('aria-pressed', 'true'); }
   run.flyTo({ z: Math.max(run.view.z, 5), x: x / W, y: y / H });
   showPlace(i);
-  if (innerWidth < 860) setTimeout(() => $('#placeCard').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest' }), 500);
 }

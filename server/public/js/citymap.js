@@ -3,7 +3,8 @@
 // cityMapSVG() draws it. A view { z, x, y } zooms in by z around the point x, y (0 to 1 across the box).
 const KM_PER_DEG = 111.32;
 
-export function fitCity(c, W, H, view = { z: 1, x: 0.5, y: 0.5 }) {
+// safe: { l, t, r, b } in px that buttons cover at the box's edges; the whole city is fitted into the rest.
+export function fitCity(c, W, H, view = { z: 1, x: 0.5, y: 0.5 }, safe = null) {
   const water = c.water || {};
   const ring = c.outline || [];
   const wet = [...(water.areas || []).flatMap((a) => a.ring), ...(water.lines || []).flatMap((l) => l.line)];
@@ -12,8 +13,12 @@ export function fitCity(c, W, H, view = { z: 1, x: 0.5, y: 0.5 }) {
   const lat0 = all.reduce((a, p) => a + p[1], 0) / all.length, k = Math.cos((lat0 * Math.PI) / 180);
   const xs = all.map((p) => p[0] * k), ys = all.map((p) => -p[1]);
   const minX = Math.min(...xs), minY = Math.min(...ys), bw = Math.max(...xs) - minX, bh = Math.max(...ys) - minY;
-  const pad = 0.08, sc0 = Math.min((W * (1 - 2 * pad)) / bw, (H * (1 - 2 * pad)) / bh);
-  const ox0 = (W - bw * sc0) / 2 - minX * sc0, oy0 = (H - bh * sc0) / 2 - minY * sc0;
+  const { l = 0, t = 0, r = 0, b = 0 } = safe || {};
+  // the free area (never less than 40% of the box, so a small window still shows the city)
+  const fw = Math.max(W - l - r, W * 0.4), fh = Math.max(H - t - b, H * 0.4);
+  const fx = fw === W - l - r ? l : (W - fw) / 2, fy = fh === H - t - b ? t : (H - fh) / 2;
+  const pad = 0.08, sc0 = Math.min((fw * (1 - 2 * pad)) / bw, (fh * (1 - 2 * pad)) / bh);
+  const ox0 = fx + (fw - bw * sc0) / 2 - minX * sc0, oy0 = fy + (fh - bh * sc0) / 2 - minY * sc0;
   // zoom: the point at (view.x, view.y) of the box stays put in the middle
   const z = view.z || 1, sc = sc0 * z;
   const ox = W / 2 - (view.x * W - ox0) * z, oy = H / 2 - (view.y * H - oy0) * z;

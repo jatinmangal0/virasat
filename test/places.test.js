@@ -52,3 +52,11 @@ test('a place needs a source and a second person before it goes live, and goes b
   assert.equal(r.body.backToCheck, true);
   assert.ok(!(await publicNames('udaipur')).includes('Lake Pichola'), 'hidden again until re-checked');
 });
+
+test('the public list gives each place a few labelled research columns, never the research notes', async () => {
+  const places = (await t.client()('/api/cities/kolkata/places')).body.places;
+  assert.ok(places.every((p) => Array.isArray(p.more) && !('details' in p)));
+  const writers = places.find((p) => p.name === "Writers' Building");
+  if (writers) assert.ok(writers.more.some(([label, v]) => label === 'Architect or builder' && v === 'Thomas Lyon'));
+  assert.ok(places.flatMap((p) => p.more).every(([, v]) => !/verif|requires|unknown|not yet/i.test(v)));
+});
