@@ -12,6 +12,7 @@
 import { twineSVG, setTwine, Rope } from './twine.js';
 import { motifSVG } from './motifs.js';
 import { stampHTML } from './stamps.js';
+import { timelineEntryHTML, fitEntryOnPhone } from './timeline-entry.js';
 import { fit, smart } from './lib.js';
 import { heroSVG, archPath } from './hero.js';
 import { initQuiz } from './quiz.js';
@@ -48,7 +49,10 @@ export function initCity(shared) {
     else breakSeal(cur.my);
   });
   $('#city').addEventListener('scroll', () => cur?.story && requestStoryFrame());
-  addEventListener('resize', () => { if (cur?.opened) { layoutAfterOpen(); fitEvent(); } });
+  addEventListener('resize', () => {
+    if (cur?.opened) layoutAfterOpen();
+    if (cur?.story && $('#evInfo')?.childElementCount) fitEntryOnPhone($('#evInfo'), $('#evMedia'), $('#cityBack'));
+  });
   $('#cpClose').onclick = () => { $('#checkpoint').hidden = true; };
   // the arrival scene leans a little with the pointer, each layer by its depth
   $('#city').addEventListener('pointermove', (e) => {
@@ -682,20 +686,10 @@ function showEvent(i) {
   const { esc, c } = { esc: ctx.esc, c: cur.c };
   const e = s.ev[i];
   const info = $('#evInfo'), media = $('#evMedia');
-  // When an event is remembered differently from what the sources show, both sides are shown.
-  info.classList.toggle('two-sides', !!e.memory);
   const from = s.ev[s.shown ?? i]?.year;
   s.shown = i;
-  info.innerHTML = `
-    <p class="ev-year${String(e.year).length > 5 ? ' long' : ''}">${esc(e.year)}</p>
-    <h3>${esc(e.title)}</h3>
-    ${e.memory ? `<div class="sides">
-        <div class="side record"><small>The record</small><p>${esc(e.text)}</p>${e.src ? `<a href="${esc(e.src)}" target="_blank" rel="noopener">Source</a>` : ''}</div>
-        <div class="side memory"><small>The memory</small><p>${esc(e.memory)}</p>${e.memorySrc ? `<a href="${esc(e.memorySrc)}" target="_blank" rel="noopener">Source</a>` : ''}</div>
-      </div>${e.argued ? `<p class="argued"><b>Why it is argued about:</b> ${esc(e.argued)}</p>` : ''}`
-    : `<p class="ev-text">${esc(e.text)}</p>
-    ${e.src ? `<a class="ev-src" href="${esc(e.src)}" target="_blank" rel="noopener">Source</a>` : ''}`}
-    <p class="ev-count">${i + 1} of ${s.ev.length}${e.draft ? ' · <span class="draft">draft, not yet checked</span>' : ''}</p>`;
+  // every entry, in every city, uses the one shared layout (timeline-entry.js)
+  info.innerHTML = timelineEntryHTML(e, i, s.ev.length, esc);
   const imgs = (e.images || []).slice(0, 4);
   media.innerHTML = imgs.length
     ? imgs.map((im, k) => {
@@ -706,50 +700,9 @@ function showEvent(i) {
     : `<div class="ev-ghost" aria-hidden="true">${esc(e.year)}</div>
       ${motifSVG(e.motif) ? `<figure class="element"><div class="element-disc">${motifSVG(e.motif)}</div></figure>` : ''}
       <figure class="snap ${motifSVG(e.motif) ? 'm1' : 'm0'} stamp">${stampHTML(c)}</figure>`;
+  fitEntryOnPhone(info, media, $('#cityBack'));
   for (const el of [info, media]) el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
   rollYear($('.ev-year', info), from, e.year);
-  fitEvent();
-  media.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', fitEvent, { once: true }); });
-  document.fonts?.ready.then(() => { if (cur?.story?.active === i) fitEvent(); });
-}
-
-// Phones: the entry's words sit at the bottom of the screen and its photo near the top. A long entry (one with
-// "The record" and "The memory") would run up over the photo and under the Back button, so the photo shrinks
-// to the room left; if that is too little, the type tightens, and as a last resort the photo steps aside
-// (the same photo is still on the thread beside the entry).
-function fitEvent() {
-  const ev = $('#ev'), info = $('#evInfo'), media = $('#evMedia');
-  if (!ev || !info) return;
-  info.classList.remove('tight');
-  info.style.top = info.style.maxHeight = info.style.overflowY = '';
-  ev.classList.remove('no-media');
-  media.querySelectorAll('.snap, .element, .snap figcaption span').forEach((el) => { el.style.width = ''; el.style.display = ''; });
-  if (!matchMedia('(max-width: 720px)').matches) return;
-  const top = ($('#cityBack')?.getBoundingClientRect().bottom || 56) + 8; // nothing hides under the Back button
-  const gap = 16; // a little air, and room for the photo's tilt
-  const room = () => info.offsetTop - top - gap; // between the Back button and the words
-  if (room() < 120) info.classList.add('tight');
-  if (info.offsetTop < top) { // longer than the screen even so: the words fill it and scroll inside
-    const bottom = info.offsetTop + info.offsetHeight;
-    info.style.top = `${top}px`;
-    info.style.maxHeight = `${bottom - top}px`;
-    info.style.overflowY = 'auto';
-  }
-  const shots = [...media.querySelectorAll('.snap, .element')].filter((el) => el.offsetParent);
-  if (!shots.length) return;
-  if (room() < 90) { ev.classList.add('no-media'); return; }
-  for (const el of shots) {
-    for (let k = 0; k < 6; k++) { // a narrower photo can wrap its caption onto more lines, so measure again
-      const over = el.offsetTop + el.offsetHeight - (info.offsetTop - gap);
-      if (over <= 0) break;
-      const w = el.offsetWidth, fixed = el.offsetHeight - w * 0.75; // the photo is 4:3; the caption keeps its height
-      const want = Math.floor((el.offsetHeight - over - fixed) / 0.75);
-      const words = el.querySelector('figcaption span'); // the hand-written words go first; the photo credit stays
-      if (want < 110 && words && words.style.display !== 'none') { words.style.display = 'none'; el.style.width = ''; continue; }
-      if (want < 90) { el.style.display = 'none'; break; }
-      el.style.width = `${want}px`;
-    }
-  }
 }
 
 // The year counts from the last event's year to this one, so moving along the thread feels like moving
