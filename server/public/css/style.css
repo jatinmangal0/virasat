@@ -1706,3 +1706,36 @@ body:not(.is-night) .pm-back { background: #2a1d1233; }
 .ex-find-box input, .explore .ex-find-box input { background-color: #1e150d; }
 body:not(.is-night) .ex-find-box input { background-color: #fffdf6; }
 body.is-night .ex-tip { background: var(--cream); color: var(--ink); }
+
+/* ---------- small phones: nothing spills off the screen (9 Nov) ----------
+   The header needed 363px, so on any phone narrower than that (320–360px, many Android phones) the sound
+   button stuck out, the whole site became wider than the screen and every page (street, letter, Explore)
+   was cut off on the right. Below 380px the logo and the round buttons shrink a little so all six fit. */
+@media (max-width: 380px) {
+  .topbar { padding: 0 4px; }
+  .topbar .logo { font-size: min(27px, 7vw); }
+  .topbar .icon-btn, .topbar .topbar-right .icon-btn { min-width: 38px; padding: 4px; }
+  .topbar .topbar-right .dn-btn { --w: 38px; --h: 21px; padding: 4px 1px; min-width: 0; }
+}
+@media (max-width: 340px) {
+  .topbar .icon-btn, .topbar .topbar-right .icon-btn { min-width: 36px; }
+}
+/* the letter's four fact labels: two equal columns that never grow past the paper, so a long value such as
+   "Maharana Udai Singh II" wraps inside its label instead of being cut off at the paper's edge */
+@media (max-width: 420px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
+  .fact { padding: 18px 7px; }
+  .fact-v { font-size: min(18px, 4.3vw); overflow-wrap: break-word; }
+  .fact-k { letter-spacing: .12em; }
+}
+/* the city's name stays clear of the stamp in the letter's corner */
+@media (max-width: 360px) {
+  .letter h2 { font-size: min(36px, 10vw); padding-right: 72px; }
+  .letter-stamp { width: 58px; }
+}
+/* Explore games on small phones: two tiles side by side left no room for a name such as "Picture this",
+   which was cut off, so below 380px the three tiles stack (each still shows its picture beside its name) */
+@media (max-width: 380px) {
+  .explore .gm-hub { grid-template-columns: minmax(0, 1fr); }
+  .explore .gm-back { white-space: nowrap; }
+}

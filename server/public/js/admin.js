@@ -288,6 +288,11 @@ function render() {
     <section id="view"></section>`;
   $$('[data-city]').forEach((b) => b.onclick = async () => { state.city = b.dataset.city; await loadCity(); render(); });
   $$('[data-tab]').forEach((b) => b.onclick = () => { state.tab = b.dataset.tab; render(); });
+  // on a phone the tab row scrolls sideways; keep the open tab in sight after the page redraws
+  const strip = $('.tabs'), on = $('.tab[aria-selected="true"]');
+  if (strip && on && strip.scrollWidth > strip.clientWidth) {
+    strip.scrollLeft = on.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - on.offsetWidth) / 2;
+  }
   ({ inbox: renderInbox, facts: renderFacts, quiz: renderQuiz, timeline: renderTimeline, places: renderPlaces, letter: renderLetter, greetings: renderGreetings, team: renderTeam, log: renderLog, help: renderHelp })[state.tab]();
 }
 
