@@ -3,8 +3,8 @@
 //
 // The page is the city's map, edge to edge (redesigned 9 Nov from Jatin's sketch). Everything else floats over
 // it: down the left side, on a blurred strip of the map, a round Back button, a round Search button and a pill
-// menu (Map, Flashcards, Games) where a glass circle slides to the open one, like iOS. Flashcards and Games
-// open as a panel over the map (/kolkata/explore#cards, #games).
+// menu (Map, Flashcards, Games, Food) where a glass circle slides to the open one, like iOS. Flashcards and Games
+// open as a panel over the map (/kolkata/explore#cards, #games), and so does Food (#food, explore-food.js).
 //
 // The map: the city's outline drawn as a marigold thread that inks itself in, its lakes and river, and the
 // team's heritage places as pins (places.js does the pins, the list, a pin's small card and its big card).
@@ -14,6 +14,7 @@ import { initPlaces, loadPlaces, placePins, showPlace, closePlace, isBare } from
 import { fitCity, cityMapSVG, cityTilesHTML, mountTiles, streetMapOn, MAP_CREDIT } from './citymap.js';
 import { renderCards } from './explore-cards.js';
 import { renderGames } from './explore-games.js';
+import { renderFood } from './explore-food.js';
 import { mountSwitch } from './night.js';
 
 let ctx;          // what app.js shares: state, CITIES, esc, sound, onClose
@@ -24,13 +25,14 @@ const ICON = {
   map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
   cards: '<rect x="3" y="7" width="13" height="14" rx="2.2"/><path d="M8 7V5.2A2.2 2.2 0 0 1 10.2 3h8.6A2.2 2.2 0 0 1 21 5.2v10.6a2.2 2.2 0 0 1-2.2 2.2H16"/>',
   games: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/>',
+  food: '<path d="M3 12.5h18a9 9 0 0 1-18 0z"/><path d="M8 9c0-1.6 1.6-1.8 1.6-3.4M12.5 9c0-1.6 1.6-1.8 1.6-3.4"/>',
   back: '<path d="M19 12H5M11 5l-7 7 7 7"/>',
   find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
 };
 const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
 // the menu: more options can be added here later; each needs an icon and a panel renderer
-const TABS = [['map', 'Map'], ['cards', 'Flashcards'], ['games', 'Games']];
+const TABS = [['map', 'Map'], ['cards', 'Flashcards'], ['games', 'Games'], ['food', 'Food']];
 const MAX_ZOOM = 8;
 
 export function initExplore(shared) {
@@ -75,6 +77,7 @@ export function openExplore(id, { fromCity = false } = {}) {
     </section>
     <section class="ex-panel ex-cards-wrap" id="exPanel-cards" role="tabpanel" aria-labelledby="exTab-cards" hidden></section>
     <section class="ex-panel ex-games-wrap" id="exPanel-games" role="tabpanel" aria-labelledby="exTab-games" hidden></section>
+    <section class="ex-panel ex-food-wrap" id="exPanel-food" role="tabpanel" aria-labelledby="exTab-food" hidden></section>
     <div class="place-more" id="placeMore" hidden></div>
     <div class="ex-rail-blur" aria-hidden="true"></div>
     <nav class="ex-rail" aria-label="Explore ${esc(c.name)}">
@@ -171,8 +174,9 @@ function showTab(tab, byHand) {
   // the map is drawn first whatever opens, so it is there behind the panels
   if (first || tab === 'map') { layout(first); run.drawn = true; }
   if (tab === 'map') return;
-  const shared = { ctx, run, panel: $(`#exPanel-${tab}`), showTab: (t) => showTab(t, true) };
+  const shared = { ctx, run, panel: $(`#exPanel-${tab}`), showTab: (t) => showTab(t, true), showPlaceOnMap };
   if (tab === 'cards') renderCards(shared);
+  else if (tab === 'food') renderFood(shared);
   else renderGames(shared);
 }
 
@@ -357,6 +361,13 @@ function closeFind() {
   $('#exFind').value = '';
   $('#exFindBtn').setAttribute('aria-expanded', 'false');
   $('#exFindBtn').classList.remove('on');
+}
+
+// From another option (a shop in Food's bazaar): back to the map, then fly to that place.
+function showPlaceOnMap(id) {
+  showTab('map', true);
+  const i = run.places.findIndex((p) => p.id === id);
+  if (i >= 0) requestAnimationFrame(() => flyToPlace(i));
 }
 
 // Zoom in on one place, light its pin and open its card.
