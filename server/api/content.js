@@ -67,7 +67,7 @@ export default function content(r, { db }) {
       "SELECT id, city_id, question, options, answer_index FROM quiz_questions WHERE status = 'needs_check' ORDER BY sort_order, id")).rows;
     const placeRows = (await db.query(`SELECT id, city_id, name, native_name, category, subcategory, description,
         latitude, longitude, year, image_url, image_license, source_url FROM heritage_places
-      WHERE status = 'needs_check' AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY sort_order, id`)).rows;
+      WHERE status = 'needs_check' AND NOT hidden AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY sort_order, id`)).rows;
     const timeline = {}, places = {}, facts = {}, quiz = {};
     for (const e of events) (timeline[e.city_id] ||= []).push({ ...publicEvent(e), draft: true });
     for (const f of factRows) ((facts[f.city_id] ||= {})[f.slug] ||= []).push({ id: f.id, title: f.title, text: f.body, src: f.source_url, image: f.image, draft: true });
