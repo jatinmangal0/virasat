@@ -45,12 +45,17 @@ export function fitEntryOnPhone(info, media, topEl) {
   }
   const textTop = Math.max(limit, box.top);
   for (const f of media.querySelectorAll('.snap, .element')) {
-    const r = f.getBoundingClientRect();
-    if (!r.height || getComputedStyle(f).display === 'none' || r.bottom <= textTop - 8) continue;
-    const room = textTop - 8 - limit;
-    const w = (f.offsetWidth * room) / r.height;
-    if (w < 90) { f.classList.add('no-room'); continue; }
-    f.style.top = `${limit - media.getBoundingClientRect().top}px`;
-    f.style.width = `${Math.floor(w)}px`;
+    // A narrower photo wraps its caption onto more lines, so its height is measured again after each step;
+    // only the picture (4:3) scales with the width, the caption under it keeps roughly its own height.
+    for (let k = 0; k < 5; k++) {
+      const r = f.getBoundingClientRect();
+      if (!r.height || getComputedStyle(f).display === 'none' || r.bottom <= textTop - 8) break;
+      const room = textTop - 8 - limit;
+      const pic = f.querySelector('img') ? f.offsetWidth * 0.75 : r.height;
+      const w = (f.offsetWidth * (room - (r.height - pic))) / pic;
+      if (w < 90) { f.classList.add('no-room'); break; }
+      f.style.top = `${limit - media.getBoundingClientRect().top}px`;
+      f.style.width = `${Math.floor(w)}px`;
+    }
   }
 }
