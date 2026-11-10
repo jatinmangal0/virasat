@@ -177,7 +177,7 @@ export function openCityNow(id, my, { at = null } = {}) {
   view.focus({ preventScroll: true });
   if (!state.user) { drawTie(); lockScroll(); return; }
   // the seal is already broken, the twine already hangs from the roller to the timeline
-  $('#scroll').classList.add('broken');
+  $('#scroll').classList.add('broken', 'roped');   // roped: the cord wound round the bottom roller
   $('#tie').style.opacity = '0';
   const layer = $('#ropeLayer');
   layer.style.display = '';
