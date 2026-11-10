@@ -726,16 +726,21 @@ function rideThread({ shape, pts, a, b, d, visible, uAct, uLast, stTop, knot, re
       for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (shape(mid)[1] < yl) lo = mid; else hi = mid; }
       u = lerp(lo, visible, smooth(clamp(a / 0.15)));        // then he runs ahead to the thread's growing end
     } else {
-      const col = (d === 0 ? uAct : uLast) - 0.5 * (1 - U0) / N;
+      const uOn = d === 0 ? uAct : uLast;
+      // high enough up the thread that his body, hanging below his trunk, clears the event in focus
+      const clear = shape(uOn)[1] - riderFrame().fh * (1 - G3D.gy) - 8;
+      let lo = 0, hi = uOn;
+      for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (shape(mid)[1] < clear) lo = mid; else hi = mid; }
+      const col = Math.min(uOn - 0.5 * (1 - U0) / N, lo);
       u = lerp(1, Math.max(0, col), ease(b));
     }
     const q = shape(clamp(u));
     p = [q[0], q[1] + stTop];
   }
   // the bits of thread round him, in screen terms, drawn over him while he is round the back of it
-  const box = riderSize() * 1.25, near = [];
+  const { fw, fh } = riderFrame(), near = [];
   const pick = (list, dy) => {
-    const ix = list.map((q, i) => (Math.abs(q[0] - p[0]) < box && Math.abs(q[1] + dy - p[1] - box * 0.4) < box ? i : -1)).filter((i) => i >= 0);
+    const ix = list.map((q, i) => (Math.abs(q[0] - p[0]) < fw / 2 && q[1] + dy > p[1] - fh * G3D.gy && q[1] + dy < p[1] + fh * (1 - G3D.gy) ? i : -1)).filter((i) => i >= 0);
     if (ix.length) near.push(list.slice(Math.max(0, ix[0] - 1), ix[ix.length - 1] + 2).map((q) => [q[0], q[1] + dy]));
   };
   pick(rest, -scroll);
@@ -743,21 +748,34 @@ function rideThread({ shape, pts, a, b, d, visible, uAct, uLast, stTop, knot, re
   placeRider(p, near, scroll);
 }
 
-const riderSize = () => (innerWidth < 720 ? 54 : 104);
+// Gaju is a 3D model (made in Blender) rendered from 36 angles, 10 degrees apart, turning round the rope; the
+// pictures sit in a 6 x 6 sheet. gx, gy: where the rope runs through the coil of his trunk, as a share of a frame.
+// behind: the angles where his body is on the far side of the rope, so the rope is drawn over him.
+const G3D = {
+  n: 36, cols: 6, gx: 0.5, gy: 0.3021, aspect: 384 / 470,
+  behind: '000000000000000000011111111111111111',
+};
+const riderFrame = () => { const fw = innerWidth < 720 ? 136 : 244; return { fw, fh: Math.round(fw * G3D.aspect) }; };
 function placeRider(p, near = [], scroll = 0) {
   const r = $('#rider'), cord = $('#riderCord');
   if (!r) return;
   if (!p) { r.hidden = true; cord.style.display = 'none'; return; }
   r.hidden = false;
-  r.style.setProperty('--gw', riderSize() + 'px');
+  const { fw, fh } = riderFrame(), sheet = fw < 200 ? 'assets/gaju-3d-sm.webp' : 'assets/gaju-3d.webp';
+  if (r.dataset.fw !== String(fw)) {
+    // the sheet is only fetched once he first appears; phones get the smaller one
+    r.dataset.fw = fw;
+    r.style.cssText += `;--fw:${fw}px;--fh:${fh}px;--gx:${G3D.gx};--gy:${G3D.gy}`;
+    r.firstElementChild.style.backgroundImage = `url("${sheet}")`;
+  }
   // one full turn round the thread for about every 650 px scrolled
-  // it lingers side on, where he reads best, and turns quickly through edge on, where he would be a sliver
+  // it lingers side on, where he reads best, and turns quickly through face on and tail on
   const t0 = ((scroll * 0.55) % 360) * Math.PI / 180;
-  const turn = reduced() ? 24 : ((t0 - 0.4 * Math.sin(2 * t0)) * 180) / Math.PI;
+  const turn = reduced() ? 20 : ((t0 - 0.4 * Math.sin(2 * t0)) * 180) / Math.PI;
+  const f = ((Math.round(turn / (360 / G3D.n)) % G3D.n) + G3D.n) % G3D.n;
   r.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)`;
-  r.firstElementChild.style.transform = `rotateY(${turn.toFixed(1)}deg) rotate(-24deg)`;
-  // rotateY swings his body (right of his trunk) away from the viewer while the sine is positive
-  const behind = Math.sin((turn * Math.PI) / 180) > 0.08 && near.length;
+  r.firstElementChild.style.backgroundPosition = `${-(f % G3D.cols) * fw}px ${-Math.floor(f / G3D.cols) * fh}px`;
+  const behind = G3D.behind[f] === '1' && near.length;
   cord.style.display = behind ? '' : 'none';
   if (!behind) return;
   const w = cur?.story?.g?.w || threadWidth();

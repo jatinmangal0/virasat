@@ -427,20 +427,15 @@ a { color: inherit; }
 .runway p { position: absolute; left: 50%; bottom: 18%; margin: 0; font-family: var(--hand); font-size: 28px; color: #f6ead2aa; transform: translateX(-50%) rotate(-3deg); }
 .city.delivering .runway, .city.delivering .story { visibility: hidden; }
 
-/* Gaju sliding down the thread (rideThread in city.js). The holder sits exactly on the thread; the picture hangs
-   from the tip of his trunk and turns round the thread from there. */
-.rider { --gw: 92px; position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 5; pointer-events: none; perspective: 520px; perspective-origin: 0 0; will-change: transform; }
+/* Gaju sliding down the thread (rideThread in city.js). The holder sits exactly on the thread, where his trunk is
+   wound round it. He is a 3D model rendered from 36 angles all the way round the rope (assets/gaju-3d.webp, and a
+   lighter gaju-3d-sm.webp for phones); city.js shows the angle that matches how far he has turned. */
+.rider { --fw: 280px; --fh: 229px; position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 5; pointer-events: none; will-change: transform; }
 .rider[hidden] { display: none; }
-.rider img {
-  position: absolute; left: calc(var(--gw) * -.03); top: calc(var(--gw) * -.012); width: var(--gw); height: auto; max-width: none;
-  transform-origin: 3% 1.7%; will-change: transform; filter: drop-shadow(0 6px 6px #0007);
+.rider-3d {
+  position: absolute; left: calc(var(--fw) * var(--gx) * -1); top: calc(var(--fh) * var(--gy) * -1); width: var(--fw); height: var(--fh);
+  background: 0 0 / calc(var(--fw) * 6) calc(var(--fh) * 6) no-repeat; filter: drop-shadow(0 8px 7px #0006);
 }
-/* the end of his trunk curled twice round the thread */
-.rider-coil, .rider-coil::after {
-  position: absolute; left: calc(var(--gw) * -.07); top: calc(var(--gw) * -.06); width: calc(var(--gw) * .14); height: calc(var(--gw) * .07);
-  box-sizing: border-box; border-radius: 50%; border: calc(var(--gw) * .028) solid #4a3187; border-top-color: #4a318700;
-}
-.rider-coil::after { content: ''; left: -2%; top: 70%; width: 104%; border-color: #3f2a75; border-top-color: #3f2a7500; }
 /* the bit of thread in front of him while he is round the back */
 .rider-cord { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; overflow: visible; }
 
