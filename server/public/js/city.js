@@ -107,7 +107,11 @@ function archTo(id, from, to, ms) {
 // ---------------------------------------------------------------- the pigeon
 // A white dove (Jatin's watercolour, assets/dove.webp, 595 × 609, facing left) carries the rolled scroll
 // in its feet. The feet's midpoint is at x 49%, y 77.6% of the picture's width.
-const PIGEON = `<img class="pg" src="assets/dove.webp" width="595" height="609" alt="" decoding="async">`;
+// So it can flap, the picture is cut into three layers of the same size: the far wing (behind), the near
+// wing, and the body on top, which keeps a bit of each wing root so the shoulders never show a gap.
+// The wings turn at the shoulders (set in style.css).
+const DOVE = (part) => `<img class="pg-${part}" src="assets/dove-${part}.webp" width="595" height="609" alt="" decoding="async">`;
+const PIGEON = `<div class="pg">${DOVE('wing-far')}${DOVE('wing-near')}${DOVE('body')}</div>`;
 const FOOT = { x: 0.492, y: 0.776 };
 
 // ---------------------------------------------------------------- get ready while Gaju walks
@@ -117,8 +121,7 @@ const warmed = new Set();
 export function warmCity(id) {
   const c = ctx?.CITIES[id];
   if (!c) return;
-  const dove = $('#pigeon img');
-  if (dove && !warmed.has('dove')) { warmed.add('dove'); dove.decode?.().catch(() => {}); }
+  if (!warmed.has('dove')) { warmed.add('dove'); $$('#pigeon img').forEach((im) => im.decode?.().catch(() => {})); }
   for (const src of [c.poster && fit(c.poster, 1600), c.stamp && fit(c.stamp, 480)]) {
     if (!src || warmed.has(src)) continue;
     warmed.add(src);
@@ -129,11 +132,11 @@ export function warmCity(id) {
   }
 }
 
-// Wait (a little) for the dove's picture, so it never flies in as an empty box or pops in half way.
+// Wait (a little) for the dove's pictures, so it never flies in as an empty box or without a wing.
 async function doveReady() {
-  const im = $('#pigeon img');
-  if (!im || (im.complete && im.naturalWidth)) return;
-  await Promise.race([im.decode().catch(() => {}), sleep(2500)]);
+  const ims = $$('#pigeon img').filter((im) => !(im.complete && im.naturalWidth));
+  if (!ims.length) return;
+  await Promise.race([Promise.all(ims.map((im) => im.decode().catch(() => {}))), sleep(2500)]);
 }
 
 // ---------------------------------------------------------------- open a city
@@ -375,10 +378,31 @@ async function breakSeal(my) {
   opening = false;
 }
 
-// Where the falling twine is tied: on the bottom roller, a little in from the left.
+// The loose twine is wound three times round the left end of the bottom roller, just inside the paper's
+// rolled edge, and hangs down from under the last turn. Only the turns on the front of the roll show, as
+// slanting bands; the cord passes behind between them.
+const TURNS = 3;
+function wrapGeom() {
+  const R = $('#rollBottom').offsetHeight;
+  const x0 = R * 0.42, gap = R * 0.26, slant = R * 0.3;
+  return { R, x0, gap, slant, end: [x0 + (TURNS - 1) * gap + slant, R * 0.9] };
+}
+function drawWrap() {
+  const svg = $('#rollWrap'), { R, x0, gap, slant } = wrapGeom();
+  const w = threadWidth();
+  const turns = Array.from({ length: TURNS }, (_, i) => {
+    const x = x0 + i * gap;
+    // a slight curve, as the cord follows the round of the roll
+    return [[x, 0.5], [x + slant * 0.42, R * 0.45], [x + slant, R - 0.5]];
+  });
+  svg.innerHTML = turns.map(() => twineSVG(w)).join('');
+  $$('g.twine', svg).forEach((g, i) => setTwine(g, turns[i], true));
+}
+
+// Where the falling twine leaves the roller: under the last turn round its left end.
 function anchor() {
-  const view = $('#city'), r = $('#rollBottom').getBoundingClientRect();
-  return [r.left + r.width * 0.1, r.top + r.height / 2 + view.scrollTop];
+  const view = $('#city'), r = $('#rollBottom').getBoundingClientRect(), { end } = wrapGeom();
+  return [r.left + end[0], r.top + end[1] + view.scrollTop];
 }
 
 function startRope(L) {
@@ -386,6 +410,8 @@ function startRope(L) {
   layer.style.display = '';
   layer.style.height = view.scrollHeight + 'px'; // the story is not laid out yet; restRope() sizes it properly
   layer.innerHTML = twineSVG(threadWidth(), 'rope');
+  drawWrap();
+  $('#scroll').classList.add('roped');
   const g = $('g.rope', layer);
   const A = anchor();
   if (reduced()) { setTwine(g, [A, [A[0], A[1] + L]]); return; }
@@ -448,6 +474,7 @@ function restRope() {
 function layoutAfterOpen() {
   if (!cur?.story) return;
   measureStory();
+  drawWrap();
   if (!cur.rope) restRope();
   else $('#ropeLayer').style.height = storyEnd() + 'px';
   requestStoryFrame();
