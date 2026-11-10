@@ -757,6 +757,8 @@ async function boot() {
     } });
   if (cfg.ok) state.config = cfg.data;
   if (me.ok && me.data.user) state.user = me.data.user;
+  // points earned on this device before signing in move into the account (each is checked and paid once)
+  if (state.user) syncGuestPoints();
   renderHeader();
   setTimeout(() => say(state.user ? `Namaste, ${firstName(state.user.name)}! Where shall we go?` : "Namaste! I'm Gaju. Where shall we go?", 0), 400);
   setTimeout(checkFading, 2600);
