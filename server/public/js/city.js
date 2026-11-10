@@ -740,7 +740,22 @@ function rideThread({ shape, pts, a, b, d, visible, uAct, uLast, stTop, knot, re
   };
   pick(rest, -scroll);
   pick(pts, stTop);
-  placeRider(p, near, scroll);
+  // ...but never over an event photo: on the timeline the thread runs behind the circles, so leave those bits out
+  // (shown and size worked out as drawStory() is about to set them; the one in focus is scaled up 1.3 times)
+  const holes = $$('.node', $('#storyStage')).map((n) => {
+    const u = nodeU(Number(n.dataset.i), g.N), q = shape(u, Math.round(u * (M - 1)));
+    return (b > 0 || visible >= u) && [q[0], q[1] + stTop, (n.offsetWidth / 2) * (b > 0.5 ? 1.3 : 1) + 9]; // + the gold rings
+  }).filter(Boolean);
+  const outside = (list) => {
+    const runs = [];
+    let run = [];
+    for (const q of list) {
+      if (holes.some(([x, y, r]) => Math.hypot(q[0] - x, q[1] - y) < r)) { if (run.length > 1) runs.push(run); run = []; } else run.push(q);
+    }
+    if (run.length > 1) runs.push(run);
+    return runs;
+  };
+  placeRider(p, holes.length ? near.flatMap(outside) : near, scroll);
 }
 
 const riderSize = () => (innerWidth < 720 ? 54 : 104);
