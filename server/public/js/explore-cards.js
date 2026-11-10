@@ -1,18 +1,18 @@
-// Flashcards: one card for every checked fact and every event in the city's history. Pick a deck, tap the card
+// Flashcards (one of the ways to learn in Learn, explore-learn.js): one card for every checked fact and every event in the city's history. Pick a deck, tap the card
 // to turn it over, then "Got it" or "Again" (again-cards come back later in the round). Swipe right or left
 // on a phone; Space, → and ← on a keyboard. The cards you know are remembered on this device.
 import { $, $$, reduced } from './lib.js';
 import { motifSVG } from './motifs.js';
 import { cardsOf, decksOf, shuffle, store } from './explore-data.js';
 
-let S;   // { ctx, run, panel, showTab } from explore.js
+let S;   // { ctx, run, panel, showTab, alive, earn } from explore-learn.js
 
 export async function renderCards(shared) {
   S = shared;
   const { panel, run } = S;
   panel.innerHTML = '<p class="ex-note">Shuffling the cards…</p>';
   await run.ready;
-  if (S.run.tab !== 'cards' || S.panel !== panel) return;
+  if (!S.alive() || S.panel !== panel) return;
   const cards = cardsOf(run);
   if (!cards.length) { panel.innerHTML = `<p class="ex-note">${S.ctx.esc(run.c.name)}'s cards are still being checked.</p>`; return; }
   run.cards = { all: cards, deck: run.cards?.deck || 'all' };
@@ -58,7 +58,7 @@ function drawCard() {
   const { esc } = S.ctx, st = S.run.cards, r = st.round, card = r.queue[0], stage = $('#fcStage');
   if (!card) return drawDone();
   const pct = Math.round((r.done / r.total) * 100);
-  const art = card.img ? `<img src="${esc(card.img)}" alt="" loading="lazy">` : `<div class="fc-motif">${motifSVG(card.motif) || `<span>${card.icon}</span>`}</div>`;
+  const art = card.img ? `<img src="${esc(card.img)}" alt="" loading="lazy" draggable="false">` : `<div class="fc-motif">${motifSVG(card.motif) || `<span>${card.icon}</span>`}</div>`;
   stage.innerHTML = `
     <div class="fc-progress" aria-hidden="true"><i style="width:${pct}%"></i></div>
     <p class="fc-count">Card ${r.done + 1} of ${r.total}${r.missed.size ? ` · ${r.missed.size} to practise` : ''}</p>
@@ -112,6 +112,7 @@ function answer(knew) {
   if (knew) {
     r.queue.shift(); r.done++;
     if (!r.missed.has(card.id)) r.firstTry++;
+    if (!known.has(card.id)) S.earn?.('learn_card', card.id, $('#fcGot'));
     known.add(card.id);
     S.ctx.sound?.ding();
   } else {
@@ -142,11 +143,15 @@ function updateDeckCounts() {
 // Drag the card sideways: past a third of its width it counts as Got it (right) or Again (left).
 function swipe(el) {
   let x0 = null, y0 = 0, dx = 0, id = null;
+  // a photo on the card must not be picked up and dragged by the browser (10 Nov: swiping on the photo moved the
+  // photo instead of the card, on a PC and on a phone)
+  el.addEventListener('dragstart', (e) => e.preventDefault());
   el.addEventListener('pointerdown', (e) => { if (e.button) return; x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId; });
   el.addEventListener('pointermove', (e) => {
     if (x0 === null || e.pointerId !== id) return;
     dx = e.clientX - x0;
     if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - y0)) return;
+    if (!el.hasPointerCapture?.(id)) { try { el.setPointerCapture(id); } catch { /* the pointer may be gone */ } }
     el.style.transition = 'none';
     el.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`;
     el.classList.toggle('lean-got', dx > 40); el.classList.toggle('lean-again', dx < -40);
@@ -177,6 +182,7 @@ function drawDone() {
       <div class="fc-done-btns">
         ${missed.length ? '<button class="btn primary" id="fcMissed">Practise the tricky ones</button>' : ''}
         <button class="btn" id="fcAgainAll">Shuffle and go again</button>
+        <button class="btn" id="fcMore">Another way to learn</button>
         <button class="btn" id="fcGames">Play a game about ${esc(S.run.c.name)} →</button>
       </div>
     </div>`;
@@ -184,5 +190,6 @@ function drawDone() {
   $('#fcMissed')?.addEventListener('click', () => startRound(missed));
   $('#fcAgainAll').addEventListener('click', () => startRound());
   $('#fcGames').addEventListener('click', () => S.showTab('games'));
+  $('#fcMore').addEventListener('click', () => S.back());
   st.round = null;
 }

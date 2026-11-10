@@ -1910,3 +1910,103 @@ body.is-night .fd-flame { filter: drop-shadow(0 0 12px #ffb02e); }
 .fd-gaju:not(.walk) .pp-swing { animation: none; }
 .fd-gaju.walk .pp-rig { animation: ppBob .45s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .pp-part, .fd-gaju .pp-rig { animation: none !important; } }
+
+/* ---------- Learn (10 Nov): the Explore option that was Flashcards. A shelf of four ways to learn (explore-learn.js) ---------- */
+.ln-top { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 16px; }
+.ln-intro { margin: 0; text-align: center; color: #f6ead2bb; font-size: 17px; }
+.ln-chip:empty { display: none; }
+.ln-shelf { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: center; gap: 16px; }
+@media (max-width: 1100px) { .ln-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ln-tile { display: grid; gap: 6px; justify-items: start; align-content: start; text-align: left; padding: 20px 20px 18px; border-radius: 18px; cursor: pointer; color: #2a1d12; border: 0;
+  background: #fbf3e0; box-shadow: 0 0 0 3px #d8a93b, 0 18px 40px -20px #000; transition: transform .2s, box-shadow .2s; font: inherit; }
+.ln-tile:hover { transform: translateY(-4px) rotate(-.5deg); box-shadow: 0 0 0 3px #f2b33d, 0 24px 46px -18px #000; }
+.ln-tile:focus-visible { outline: 3px solid #e9c46a; outline-offset: 2px; }
+.ln-icon { font-size: 40px; line-height: 1; }
+.ln-tile b { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.1; color: color-mix(in srgb, var(--accent) 70%, #2a1d12); }
+.ln-tile span:not(.ln-icon) { font-size: 15px; line-height: 1.35; color: #5a4535; }
+.ln-tile small { margin-top: auto; padding-top: 6px; font-weight: 800; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #8a5a17; }
+.ln-bar { flex: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin: 0 0 10px; }
+.explore .ln-back { position: static; font-size: 14px; justify-self: start; }
+.ln-bar h2 { margin: 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: clamp(20px, 3vw, 28px); }
+.ln-area { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; width: min(980px, 100%); margin: 0 auto; }
+.ln-area.ln-cards { width: 100%; }
+.ln-area > .fc-progress, .ln-area > .fc-count { flex: none; width: min(560px, 100%); margin-inline: auto; }
+.ln-area:has(.fc-done) { justify-content: center; }
+/* a page of the story or a stop on the walk: the picture beside the words (above them on a phone) */
+.ln-page { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); border-radius: 20px; overflow: hidden;
+  background: radial-gradient(#2a1d1208 1px, #0000 1.4px) 0 0 / 14px 14px, #fbf3e0; color: #2a1d12; box-shadow: 0 0 0 4px #d8a93b, 0 0 0 6px #6b4a12, 0 30px 60px -24px #000;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ln-page.turn-next { animation: lnNext .35s cubic-bezier(.2,.8,.2,1); }
+.ln-page.turn-back { animation: lnBack .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes lnNext { from { opacity: 0; transform: translateX(28px) rotate(.6deg); } }
+@keyframes lnBack { from { opacity: 0; transform: translateX(-28px) rotate(-.6deg); } }
+.ln-art { min-height: 0; }
+.ln-words { min-height: 0; overflow: auto; padding: clamp(16px, 3vh, 30px) clamp(16px, 3vw, 30px); display: flex; flex-direction: column; justify-content: center; }
+.ln-words .fc-kicker { margin: 0 0 6px; }
+.ln-words .fc-year { margin: 0 0 4px; font-size: clamp(40px, 7vh, 64px); }
+.ln-words h3 { font-family: var(--display); font-weight: 400; font-size: clamp(22px, 3.4vh, 30px); line-height: 1.08; margin: 0 0 10px; color: color-mix(in srgb, var(--accent) 70%, #2a1d12); }
+.ln-native { font-family: var(--read); font-size: .6em; color: #7a5c3c; }
+.ln-words .fc-text { font-size: clamp(15px, 2.2vh, 19px); }
+.ln-nav { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(560px, 100%); margin: 6px auto 0; }
+.ln-nav3 { grid-template-columns: 1fr auto 1fr; width: min(720px, 100%); }
+.ln-nav .btn { min-height: 48px; }
+.ln-nav .btn[disabled] { opacity: .45; cursor: default; transform: none; }
+/* Quick check: the fact on a card, its name hidden, three names to pick from */
+.ln-q { flex: 0 1 auto; min-height: 0; overflow: auto; width: min(640px, 100%); margin: 0 auto; padding: clamp(16px, 3vh, 28px) clamp(16px, 3vw, 28px); border-radius: 20px;
+  background: radial-gradient(#2a1d1208 1px, #0000 1.4px) 0 0 / 14px 14px, #fbf3e0; color: #2a1d12; box-shadow: 0 0 0 4px #d8a93b, 0 0 0 6px #6b4a12, 0 30px 60px -24px #000; }
+.ln-q .fc-kicker { margin: 0 0 8px; }
+.ln-clue { margin: 0; font-family: var(--read); font-size: clamp(16px, 2.4vh, 20px); line-height: 1.45; }
+.ln-blank { display: inline-block; min-width: 3.2em; padding: 0 6px; border-radius: 6px; background: #e9c46a; color: #6b4a12; font: 800 .8em/1.5 var(--font); text-align: center; vertical-align: .08em; }
+.ln-ask { margin: 14px 0 8px; font-family: var(--hand); font-size: 21px; color: #7a5c3c; }
+.ln-opts { display: grid; gap: 8px; }
+.ln-opt { text-align: left; border: 2px solid #2a1d1233; background: #fffdf6; color: #2a1d12; border-radius: 12px; padding: 10px 14px; min-height: 48px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s, transform .12s; }
+.ln-opt:hover:not([disabled]) { border-color: #b5530a; background: #fff6dc; }
+.ln-opt:active:not([disabled]) { transform: scale(.98); }
+.ln-opt[disabled] { cursor: default; }
+.ln-opt.right { border-color: #3f8a3a; background: #d9efcf; }
+.ln-opt.wrong { border-color: #b5281c; background: #f8d8d0; }
+.ln-said { min-height: 1.4em; margin: 12px 0 0; font-size: 16px; }
+.ln-said a { color: #b5530a; font-weight: 700; }
+.ln-next { margin-top: 6px; width: 100%; min-height: 48px; }
+/* flashcards: a photo is never picked up by the browser, so a swipe that starts on it moves the card (10 Nov) */
+.fc-card { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fc-card img, .ln-page img { -webkit-user-drag: none; user-drag: none; pointer-events: none; }
+/* day */
+body:not(.is-night) .ln-intro { color: #5a4a42; }
+body:not(.is-night) .ln-tile { background: #fffdf6; box-shadow: 0 0 0 3px #d8a93b, 0 14px 30px -20px #0008; }
+body:not(.is-night) .ln-tile:hover { box-shadow: 0 0 0 3px #e0901c, 0 20px 36px -18px #0008; }
+body:not(.is-night) .ln-tile:focus-visible { outline-color: #b5530a; }
+body:not(.is-night) :is(.ln-page, .ln-q) { box-shadow: 0 0 0 4px #d8a93b, 0 0 0 6px #6b4a12, 0 24px 50px -24px #0007; }
+@media (prefers-reduced-motion: reduce) { .ln-page { animation: none !important; } .ln-tile:hover { transform: none; } }
+@media (max-width: 720px) {
+  .ln-top { margin: 0 0 10px; }
+  .ln-intro { font-size: 14px; }
+  .ln-shelf { grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+  .ln-tile { padding: 12px 12px 10px; gap: 3px; border-radius: 14px; }
+  .ln-icon { font-size: 28px; }
+  .ln-tile b { font-size: 17px; }
+  .ln-tile span:not(.ln-icon) { font-size: 13px; }
+  .ln-tile small { font-size: 10.5px; }
+  .ln-bar { grid-template-columns: 1fr auto; gap: 6px 12px; margin-bottom: 6px; }
+  .ln-bar h2 { grid-column: 1 / -1; grid-row: 2; text-align: left; font-size: 20px; }
+  .ln-page { grid-template-columns: 1fr; grid-template-rows: minmax(110px, 34%) minmax(0, 1fr); }
+  .ln-words { justify-content: flex-start; padding: 12px 14px; }
+  .ln-words .fc-year { font-size: 34px; }
+  .ln-words h3 { font-size: 21px; margin-bottom: 6px; }
+  .ln-words .fc-text { font-size: 15px; }
+  .ln-nav .btn { min-height: 44px; padding: 8px 10px; font-size: 14px; }
+  .ln-nav3 { grid-template-columns: 1fr 1fr; }
+  .ln-nav3 #lnMap { grid-column: 1 / -1; grid-row: 1; }
+  .ln-clue { font-size: 15px; }
+  .ln-ask { font-size: 18px; margin: 10px 0 6px; }
+  .ln-opt { font-size: 15px; min-height: 44px; padding: 8px 12px; }
+}
+@media (max-width: 380px) {
+  .ln-shelf { grid-template-columns: 1fr; }
+  .ln-tile { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; }
+  .ln-tile > :not(.ln-icon) { grid-column: 1 / -1; }
+  .ln-tile .ln-icon { grid-column: 1; font-size: 24px; }
+  .ln-tile > b:not(.ln-icon) { grid-column: 2; }
+  .ln-tile span:not(.ln-icon) { display: none; }
+  .ln-shelf { gap: 8px; }
+}
