@@ -1818,6 +1818,244 @@ body:not(.is-night) :is(.ln-page, .ln-q) { box-shadow: 0 0 0 4px #d8a93b, 0 0 0 
   .ln-tile span:not(.ln-icon) { display: none; }
   .ln-shelf { gap: 8px; }
 }
-/* the points chip in Learn's bar, readable in day and night until the shared .pts-chip style arrives */
-.ln-chip .pts-chip { border: 2px solid var(--ink); border-radius: 99px; background: #fff; color: var(--ink); padding: 5px 12px; font: 700 14px/1.2 var(--font); box-shadow: 0 3px 0 var(--ink); cursor: pointer; white-space: nowrap; }
-.ln-chip .pts-chip b { color: #8a5a17; }
+
+/* ---------- cut-out puppets (10 Nov): one real picture in pieces, each turning at its joint (puppet.js) ---------- */
+.pp-rig { position: relative; display: block; width: 100%; }
+.pp-part { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.pp-trunk { animation: ppTrunk 2.6s ease-in-out infinite alternate; }
+.pp-flap { animation: ppFlap 1.7s ease-in-out infinite alternate; }
+.pp-wag { animation: ppWag .8s ease-in-out infinite alternate; }
+.pp-swing { animation: ppSwing .9s ease-in-out infinite alternate; }
+.pp-swing.pp-late { animation-delay: -.9s; }
+@keyframes ppTrunk { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
+@keyframes ppFlap { from { transform: scale(1); } to { transform: scale(1.08, 1.03) rotate(-5deg); } }
+@keyframes ppWag { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
+@keyframes ppSwing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes ppBob { from { transform: translateY(0); } to { transform: translateY(-3%); } }
+
+/* ---------- Points (points.js): a live total chip, a "+10" that floats up, and the How points work box (10 Nov) ---------- */
+.pts-chip { display: inline-flex; align-items: center; gap: 6px; flex: none; border: 1.5px solid #f2b33d; border-radius: 99px; padding: 5px 12px 5px 10px;
+  background: #2a1d12; color: #f6ead2; font: 800 14px/1 var(--font); cursor: pointer; white-space: nowrap; }
+.pts-chip > span:first-child { color: #f2b33d; font-size: 15px; }
+.pts-chip b { font-variant-numeric: tabular-nums; color: #ffd27a; }
+.pts-chip .pts-word { font-weight: 700; color: #f6ead2cc; }
+.pts-chip.guest { border-style: dashed; }
+.pts-chip.bump { animation: ptsBump .5s cubic-bezier(.2,.9,.3,1.5); }
+@keyframes ptsBump { 40% { transform: scale(1.14); box-shadow: 0 0 0 6px #f2b33d44; } }
+body:not(.is-night) .pts-chip { background: #fffdf6; color: var(--ink); border-color: #c98a1a; }
+body:not(.is-night) .pts-chip b { color: #8a5a17; }
+body:not(.is-night) .pts-chip .pts-word { color: #5a4a42; }
+.pts-float { position: fixed; z-index: 400; pointer-events: none; font: 400 26px/1 var(--display); color: #f2b33d; -webkit-text-stroke: 1.5px #2a1d12; text-shadow: 0 3px 0 #2a1d12; }
+.pts-rules { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px; background: #120c0a99; }
+.pts-rules-card { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: var(--paper); color: var(--ink); border-radius: 20px; padding: 22px 22px 18px;
+  box-shadow: 0 0 0 2px var(--ink), 0 30px 60px -20px #000a; }
+.pts-rules h2 { margin: 0 0 4px; font: 400 26px/1.1 var(--display); }
+.pts-rules-total { margin: 0 0 12px; color: var(--ink-soft); }
+.pts-rules ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pts-rules li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 10px; background: #2a1d120b; font-size: 15px; line-height: 1.3; }
+.pts-rules li b { color: #8a5a17; font-size: 15px; }
+.pts-rules-note { font-size: 14px; color: var(--ink-soft); margin: 12px 0 14px; }
+.pts-rules .btn { width: 100%; }
+.pp-rules-link { border: 0; background: none; padding: 0; margin-left: 4px; font: inherit; font-weight: 800; text-decoration: underline; color: inherit; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .pts-chip.bump { animation: none; } }
+
+/* ---------- Games: Gaju's haveli (10 Nov). One room per game; a marigold in a room opens the next. ---------- */
+.ex-games-wrap:has(.hs) { padding-bottom: 12px; }
+.hs { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: 18px; align-items: stretch; }
+.hs-stage { min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
+.hs-house { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
+.hs-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 0 #00000026); }
+/* the house's paper colours (day), then night */
+.hs-ground { fill: #00000026; }
+.hs-stone { fill: #e8a27c; }
+.hs-stone-dark, .hs-empty { fill: #c97a55; }
+.hs-plinth { fill: #b85f3e; }
+.hs-trim { fill: #fbe3c4; }
+.hs-dome { fill: #fbefd9; stroke: #d9b98c; stroke-width: 3; }
+.hs-dome-line { fill: none; stroke: #e0c9a5; stroke-width: 3; }
+.hs-gold, .hs-sun { fill: #e9ad1c; }
+.hs-pillar { fill: #f6dcbc; stroke: #c98a5c; stroke-width: 2; }
+.hs-scallop { stroke: #f6dcbc; stroke-width: 9; stroke-linecap: round; }
+.hs-wall { fill: url(#hsWall); }
+.hs-wall-plain { fill: #e9bf8a; }
+.hs-floor { fill: #9b5a32; }
+.hs-step { fill: #c98a5c; stroke: #9b5a32; stroke-width: 2; }
+.hs-rail { stroke: #6b3a1f; stroke-width: 5; stroke-linecap: round; }
+.hs-arch-win { fill: #8fb3e6; stroke: #6b3a1f; stroke-width: 5; }
+.hs-win-bar { stroke: #6b3a1f; stroke-width: 3; }
+.hs-sky { fill: #bfe0f2; }
+.hs-frame { fill: #c98a1a; stroke: #6b3a1f; stroke-width: 2; }
+.hs-seat { fill: #b5281c; }
+.hs-bolster { fill: #f7c744; stroke: #b5281c; stroke-width: 2; }
+.hs-table { fill: #7a4424; }
+.hs-card { fill: #fdf6ea; stroke: #2b45a6; stroke-width: 3; }
+.hs-card.b { stroke: #b5281c; }
+.hs-basket { fill: var(--c); stroke: #7a4424; stroke-width: 2; }
+.hs-weave, .hs-handle { fill: none; stroke: #7a4424; stroke-width: 2.5; }
+.hs-piece { fill: #f2a46b; stroke: #6b3a1f; stroke-width: 2; }
+.hs-cord { stroke: #6b3a1f; stroke-width: 2; }
+.hs-lamp { fill: #8a6a4a; }
+.hs-lamp.on { fill: #ffd27a; filter: drop-shadow(0 0 8px #ffb84d); }
+.hs-lamp-top { fill: #6b3a1f; }
+.hs-glow { fill: url(#hsGlow); pointer-events: none; }
+.hs-string { fill: none; stroke: #3c8c5a; stroke-width: 2; }
+.hs-flower { fill: #f29a1d; stroke: #c4600e; stroke-width: 1.5; }
+.hs-flower.b { fill: #f7c744; }
+.hs-shade { fill: #1a110d; opacity: .78; }
+.hs-r.dark .hs-sun { opacity: .4; }
+body.is-night .hs-stone { fill: #8a5a46; }
+body.is-night :is(.hs-stone-dark, .hs-empty) { fill: #6e4434; }
+body.is-night .hs-plinth { fill: #5e3526; }
+body.is-night .hs-trim { fill: #c9a98a; }
+body.is-night .hs-dome { fill: #cdbfa8; stroke: #8f7a5c; }
+body.is-night .hs-dome-line { stroke: #a8977a; }
+body.is-night .hs-pillar { fill: #c2a585; stroke: #6e4434; }
+body.is-night .hs-scallop { stroke: #c2a585; }
+body.is-night .hs-wall-plain { fill: #8f6a4c; }
+body.is-night .hs-step { fill: #7a5640; }
+body.is-night .hs-sky { fill: #16204a; }
+body.is-night .hs-sun { fill: #f6ead2; }
+body.is-night .hs-arch-win { fill: #1d2a5c; }
+body.is-night .hs-svg { filter: drop-shadow(0 0 40px #ffb84d22); }
+body.is-night .hs-glow { opacity: 1.4; }
+
+/* the rooms are buttons over the drawing */
+.hs-room { position: absolute; border: 0; padding: 0; background: none; border-radius: 4px; cursor: pointer; font-size: 2.1cqw; color: var(--ink);
+  transition: box-shadow .2s, background-color .2s; }
+.hs-room:hover, .hs-room.here { box-shadow: inset 0 0 0 .5cqw #f2b33d; }
+.hs-room.here { background: #fff3d61a; }
+.hs-room.locked { cursor: help; }
+.hs-room:focus-visible { outline: 3px solid #f2b33d; outline-offset: 2px; }
+.hs-plaque { position: absolute; left: 3%; top: 7%; display: inline-flex; align-items: center; gap: .4em; padding: .25em .7em .25em .3em; border-radius: 99px;
+  background: #fdf6eaee; box-shadow: 0 0 0 .15cqw #6b3a1f; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.hs-plaque i { font-style: normal; display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--ink); color: #fdf6ea; font-size: .9em; }
+.hs-mari { position: absolute; right: 3%; top: 7%; display: flex; gap: .15em; font-size: 1.5em; line-height: 1; padding: .1em .35em; border-radius: 99px; background: #1a110d99; }
+.hs-mari b { color: #f6ead244; }
+.hs-mari b.on { color: #f2b33d; text-shadow: 0 0 .4em #f2b33d; }
+.hs-room.locked .hs-plaque { background: #3a2b25; color: #f6ead2aa; box-shadow: none; }
+.hs-room.locked .hs-plaque i { background: #f6ead244; color: #1a110d; }
+.hs-lock { position: absolute; inset: 0; display: grid; place-items: center; color: #f6ead2cc; }
+.hs-lock svg { width: 9cqw; height: 9cqw; fill: currentColor; opacity: .85; }
+.hs-gaju { position: absolute; z-index: 2; pointer-events: none; transition: left .9s ease-in-out, top .9s ease-in-out; }
+.hs-gaju.right .pp-rig { transform: scaleX(-1); }
+.hs-gaju .pp-rig { filter: drop-shadow(0 .5cqw 0 #00000030); }
+.hs-gaju:not(.walk) .pp-swing { animation: none; }
+.hs-gaju.walk .pp-rig { animation: ppBob .45s ease-in-out infinite alternate; }
+.hs-gaju.right.walk .pp-rig { animation-name: ppBobFlip; }
+@keyframes ppBobFlip { from { transform: scaleX(-1) translateY(0); } to { transform: scaleX(-1) translateY(-4%); } }
+@media (prefers-reduced-motion: reduce) { .hs-gaju { transition: none; } .hs-gaju .pp-rig { animation: none !important; } }
+
+/* beside the house: the title, the points, and the chosen room's game */
+.hs-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: auto; color: #f6ead2; }
+.hs-top { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.hs-side h2 { margin: 0; font: 400 clamp(22px, 2.4vw, 30px)/1.05 var(--display); }
+.hs-how { margin: 6px 0 0; color: #f6ead2cc; font-size: 15px; line-height: 1.4; }
+.hs-how b { color: #f2b33d; }
+.hs-count { margin: 0; font-weight: 800; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #e9c46a; }
+.hs-card { border-radius: 18px; padding: 16px 16px 14px; background: #fbf3e2; color: #2a1d12; box-shadow: 0 0 0 3px #f2b33d, 0 20px 40px -20px #000; }
+.hs-kicker { margin: 0; font-weight: 800; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: #8a5a17; }
+.hs-card h3 { display: flex; align-items: center; gap: 8px; margin: 4px 0 4px; font: 400 24px/1.1 var(--display); color: color-mix(in srgb, var(--accent) 70%, #2a1d12); }
+.hs-card h3 img { height: 30px; width: auto; }
+.hs-card > p { margin: 0 0 10px; font-size: 15px; line-height: 1.35; color: #5a4535; }
+.hs-goals { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 5px; }
+.hs-goals li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 14.5px; font-weight: 600; padding: 5px 9px; border-radius: 9px; background: #2a1d120b; }
+.hs-goals li b { color: #2a1d1233; font-size: 18px; }
+.hs-goals li.on b { color: #f29a1d; }
+.hs-goals li small { font-weight: 800; color: #8a5a17; font-size: 12.5px; }
+.hs-goals li.on small { color: #3c8c5a; }
+.hs-play { width: 100%; }
+.hs-best { display: block; text-align: center; margin-top: 8px; font-weight: 800; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #8a5a17; }
+.hs-locked { margin: 0; padding: 10px 12px; border-radius: 10px; background: #2a1d1212; font-weight: 700; font-size: 14.5px; color: #5a4535 !important; }
+body:not(.is-night) .hs-side { color: var(--ink); }
+body:not(.is-night) .hs-how { color: #5a4a42; }
+body:not(.is-night) .hs-how b { color: #8a5a17; }
+body:not(.is-night) .hs-count { color: #8a5a17; }
+
+/* inside a game: the three marigolds and the points sit at the right of the bar */
+.gm-right { display: flex; align-items: center; gap: 10px; justify-self: end; }
+.gm-goals { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
+.gm-goals li { display: grid; justify-items: center; line-height: 1; min-width: 30px; }
+.gm-goals li b { font-size: 24px; color: #f6ead233; transition: color .3s, transform .3s; }
+.gm-goals li.had b { color: #f2b33d77; }
+.gm-goals li.on b { color: #f2b33d; text-shadow: 0 0 12px #f2b33d99; animation: flowerIn .5s cubic-bezier(.2,.9,.3,1.5); }
+.gm-goals li small { font-size: 10.5px; font-weight: 800; color: #f6ead2aa; margin-top: 2px; }
+body:not(.is-night) .gm-goals li b { color: #2a1d1226; }
+body:not(.is-night) .gm-goals li.had b { color: #e0901c88; }
+body:not(.is-night) .gm-goals li.on b { color: #e0901c; text-shadow: none; }
+body:not(.is-night) .gm-goals li small { color: #5a4a42; }
+.explore .ex-panel .gm-score { flex: none; margin: -4px 0 6px; text-align: center; min-width: 0; }
+body:not(.is-night) .explore .gm-score { color: #8a5a17; }
+.gm-earned { margin: -6px auto 14px !important; font-size: 16px; }
+.gm-earned b { color: #f2b33d; font-size: 18px; }
+body:not(.is-night) .gm-earned b { color: #8a5a17; }
+.gm-opened { margin: 0 auto 16px !important; padding: 8px 14px; border-radius: 12px; background: #3c8c5a33; width: fit-content; max-width: 100%; }
+
+/* the jigsaw puzzle */
+.pz-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin-bottom: 6px; }
+.pz-levels { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.pz-level[aria-pressed="true"] { background: #f2b33d; color: #2a1d12; border-color: #f2b33d; }
+.pz-level:disabled { opacity: .45; cursor: not-allowed; }
+.pz-peek { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.pz-peek input { width: 18px; height: 18px; accent-color: #f2b33d; }
+.gm-area > .pz-table { flex: 1 1 auto; min-height: 220px; }
+.pz-table { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 16px; background: #00000022; overflow: hidden; }
+.pz-board { position: absolute; border-radius: 4px; box-shadow: inset 0 0 0 2px #f6ead244, 0 0 0 1px #00000033; background: #00000033; }
+.pz-board img { width: 100%; height: 100%; object-fit: fill; opacity: 0; transition: opacity .4s; pointer-events: none; }
+.pz-board.peek img { opacity: .22; }
+.pz-board.done img { opacity: 1; }
+.pz-piece { position: absolute; left: 0; top: 0; width: var(--pw); height: var(--ph); pointer-events: none; will-change: transform; z-index: 5;
+  filter: drop-shadow(0 3px 3px #0008); }
+.pz-piece svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pz-edge { fill: none; stroke: #fff9; stroke-width: 1.2; }
+.pz-hit { fill: transparent; pointer-events: all; cursor: grab; }
+.pz-piece.drag { filter: drop-shadow(0 10px 10px #000a); }
+.pz-piece.drag .pz-hit { cursor: grabbing; }
+.pz-piece.placed { filter: none; }
+.pz-piece.placed .pz-edge { stroke: #ffffff33; }
+.pz-piece.placed .pz-hit { pointer-events: none; }
+.pz-table.done .pz-piece { opacity: 0; transition: opacity .6s .2s; }
+.pz-credit { flex: none; margin: 6px 0 0; text-align: center; font-size: 12.5px; color: #f6ead299; }
+body:not(.is-night) .pz-table { background: #2a1d1210; }
+body:not(.is-night) .pz-board { box-shadow: inset 0 0 0 2px #2a1d1233; background: #2a1d1214; }
+body:not(.is-night) .pz-credit { color: #6b5a50; }
+body:not(.is-night) .pz-edge { stroke: #fffc; }
+
+@media (max-width: 720px) {
+  .hs { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  .hs-side { overflow: visible; gap: 6px; }
+  .hs-top { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+  .hs-side h2 { font-size: 19px; }
+  .hs-how, .hs-count { display: none; }
+  .hs-card { padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: center; }
+  .hs-card > :not(.hs-play) { grid-column: 1; }
+  .hs-card > p, .hs-goals, .hs-best { display: none; }
+  .hs-card h3 { font-size: 19px; margin: 2px 0 0; }
+  .hs-card h3 img { height: 22px; }
+  .hs-play { grid-column: 2; grid-row: 1 / span 2; width: auto; padding: 8px 16px; }
+  .hs-locked { grid-column: 1 / -1 !important; font-size: 13px; padding: 6px 10px; margin-top: 4px; }
+  .hs-room { font-size: 2.7cqw; }
+  .gm-bar { grid-template-columns: auto 1fr; }
+  .gm-bar h2 { grid-column: 1 / -1; grid-row: 2; text-align: left; font-size: 19px; }
+  .gm-right { gap: 6px; }
+  .gm-goals li { min-width: 24px; }
+  .gm-goals li b { font-size: 20px; }
+  .pts-chip { padding: 4px 9px; font-size: 13px; }
+  .pts-chip .pts-word { display: none; }
+}
+body:not(.is-night) .explore .pz-level[aria-pressed="true"] { background: #f2b33d; color: #2a1d12; border-color: #c98a1a; }
+/* a small house (phones): the rooms show their number and marigolds; the card below names the room */
+@container (max-width: 460px) {
+  .hs-room { font-size: 3.6cqw; }
+  .hs-nm { display: none; }
+  .hs-plaque { padding: .2em; }
+  .hs-mari { font-size: 1.25em; }
+}
+@media (max-width: 720px) {
+  /* title and points on top, the house in the middle, the room's card at the bottom */
+  .hs { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .hs-side { display: contents; }
+  .hs-top { order: -1; }
+  .hs-card { order: 2; }
+}
+
+@media (prefers-reduced-motion: reduce) { .pp-part { animation: none !important; } }
