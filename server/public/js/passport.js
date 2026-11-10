@@ -5,9 +5,9 @@ import { stampHTML } from './stamps.js';
 import { classesSection } from './classes.js';
 
 // what app.js shares when the page starts
-let state, CITIES, openModal, closeModal, openAuth, logout, sound, showEarned, say;
+let state, CITIES, openModal, closeModal, openAuth, logout, showEarned, say;
 export function initPassport(shared) {
-  ({ state, CITIES, openModal, closeModal, openAuth, logout, sound, showEarned, say } = shared);
+  ({ state, CITIES, openModal, closeModal, openAuth, logout, showEarned, say } = shared);
 }
 
 export async function openJourney() {
@@ -121,7 +121,7 @@ export async function openRecall(cityId) {
           : 'Not this time. Read the letter again and try tomorrow.'}</p>
         <div class="pp-actions"><button class="btn" id="recallBack">Back to my passport</button>${d.passed ? '' : `<button class="btn primary" data-go="${cityId}">Read ${esc(c.name)} again</button>`}</div>
       </div>`;
-    if (d.passed) { sound.thunk(); showEarned(res); }
+    if (d.passed) showEarned(res);
     $('#recallBack').onclick = openJourney;
     $$('[data-go]', body).forEach((b) => b.addEventListener('click', () => closeModal($('#journeyModal')), { capture: true }));
   };

@@ -159,7 +159,6 @@ function go(n, first = false) {
   $$('.fd-step', fd).forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-current', i === n ? 'step' : 'false'); });
   $$('.fd-scene', fd).forEach((s, i) => { s.classList.toggle('on', i === n); s.inert = i !== n; });
   $$('.fd-bubble', fd).forEach((b) => b.classList.remove('show'));
-  if (!first) S.ctx.sound?.whoosh();
   slide(n);
   if (n === 0) later(() => $('#fdSay1').classList.add('show'), first ? 500 : 1300);
   if (n === 1) later(() => $('#fdSay2').classList.add('show'), 1300);
@@ -170,7 +169,6 @@ function slide(n) { $('#fdWorld').style.setProperty('--at', n); }
 function openShop(i, btn) {
   const { esc } = S.ctx, p = S.run.food.shops[i], pop = $('#fdPop');
   if (!p) return;
-  S.ctx.sound?.tap();
   const text = p.description && !NOTE.test(p.description) ? p.description : '';
   const onMap = Number.isFinite(p.latitude) && Number.isFinite(p.longitude);
   const g = S.run.food.ratings?.[p.id];
@@ -197,7 +195,6 @@ function openDish(i) {
   const { esc } = S.ctx, list = S.run.food.dishes, d = list[i], box = $('#fdDish');
   if (!d) return;
   closePop();
-  S.ctx.sound?.tap();
   const img = d.image?.src, host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'source'; } };
   const rec = d.recipe;
   box.innerHTML = `

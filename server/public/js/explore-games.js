@@ -57,7 +57,7 @@ function drawHub() {
         <small>${best != null ? `Your best: ${best}${g.max ? ` of ${g.max}` : ''} ${g.unit}` : 'Not played yet'}</small></button>`;
     }).join('')}</div>`
     : `<p class="ex-note">${esc(S.run.c.name)}'s games open once a few more facts are checked.</p>`;
-  $$('.gm-tile', S.panel).forEach((b) => b.addEventListener('click', () => { S.ctx.sound?.tap(); start(GAMES.find((g) => g.id === b.dataset.game)); }));
+  $$('.gm-tile', S.panel).forEach((b) => b.addEventListener('click', () => { start(GAMES.find((g) => g.id === b.dataset.game)); }));
 }
 
 // The frame every game sits in: a title bar with the round and the score, and the game's own area.
@@ -85,7 +85,7 @@ function start(g) {
 }
 
 function finish(g, score, lowerIsBetter, line) {
-  const { esc, sound } = S.ctx;
+  const { esc } = S.ctx;
   const old = store(bestKey(g));
   const better = old == null || (lowerIsBetter ? score < old : score > old);
   if (better) store(bestKey(g), score);
@@ -102,7 +102,6 @@ function finish(g, score, lowerIsBetter, line) {
         <button class="btn" id="gmCards">Learn with flashcards</button>
       </div>
     </div>`;
-  if (flowers) sound?.thunk();
   $('#gmScore').textContent = '';
   $('#gmAgain').addEventListener('click', () => start(g));
   $('#gmHub').addEventListener('click', drawHub);
@@ -116,7 +115,7 @@ const praise = (share) => (share >= 0.9 ? 'Shabash! You know this city.' : share
 // A photo of a landmark, a dish, a festival or a place; four names to choose from, the others picked from
 // the same kind where possible (so a dish is mixed with other dishes).
 async function playPicture({ area, alive, score, finish }) {
-  const { esc, sound } = S.ctx, all = S.run.gameData.photos;
+  const { esc } = S.ctx, all = S.run.gameData.photos;
   const queue = shuffle(all);
   let right = 0;
   for (let i = 0; i < 8 && queue.length; i++) {
@@ -148,7 +147,6 @@ async function playPicture({ area, alive, score, finish }) {
     btns.forEach((b) => { b.disabled = true; });
     btns[choice].classList.add(ok ? 'right' : 'wrong');
     btns[opts.indexOf(item)].classList.add('right');
-    ok ? sound?.ding() : sound?.buzz();
     score(`Photo ${i + 1} of 8 · ${right} right`);
     $('#picSay').innerHTML = `${ok ? '<b>Shabash!</b>' : `It is <b>${esc(item.name)}</b>.`} <button class="btn primary" id="picNext">${i === 7 || !queue.length ? 'See my score' : 'Next photo'}</button>`;
     $('#picNext').focus({ preventScroll: true });
@@ -162,7 +160,7 @@ async function playPicture({ area, alive, score, finish }) {
 // Twelve cards face down: six photos and their six names. Turn two; a photo and its own name stay up.
 // Fewer moves is better.
 async function playMemory({ area, score, finish }) {
-  const { esc, sound } = S.ctx;
+  const { esc } = S.ctx;
   const six = pick(S.run.gameData.photos, 6);
   const deck = shuffle(six.flatMap((p, k) => [{ k, img: p.img, name: p.name }, { k, name: p.name }]));
   let moves = 0, found = 0, open = [], busy = false;
@@ -179,7 +177,6 @@ async function playMemory({ area, score, finish }) {
     if (busy || b.classList.contains('up') || b.classList.contains('done')) return;
     b.classList.add('up');
     b.setAttribute('aria-label', `${deck[i].img ? 'Photo of' : 'Name:'} ${deck[i].name}`);
-    sound?.paper();
     open.push(i);
     if (open.length < 2) return;
     moves++;
@@ -188,7 +185,6 @@ async function playMemory({ area, score, finish }) {
     if (deck[a].k === deck[c].k) {
       found++;
       [a, c].forEach((x) => cards[x].classList.add('done'));
-      sound?.ding();
     } else {
       busy = true;
       await sleep(900);
@@ -205,7 +201,7 @@ async function playMemory({ area, score, finish }) {
 // ---------- 3. Sort the city ----------
 // One thing at a time, by name only (no photo): tap its basket (Landmarks, Festivals & Arts, Food). Nine things.
 async function playSort({ area, alive, score, finish }) {
-  const { esc, sound } = S.ctx, baskets = S.run.gameData.baskets;
+  const { esc } = S.ctx, baskets = S.run.gameData.baskets;
   const per = Math.ceil(9 / baskets.length);
   const items = shuffle(baskets.flatMap((b) => pick(b.items, per).map((f) => ({ ...f, basket: b.id })))).slice(0, 9);
   let right = 0;
@@ -233,7 +229,6 @@ async function playSort({ area, alive, score, finish }) {
     if (!ok) bs.find((b) => b.dataset.b === choice).classList.add('wrong');
     counts[it.basket] = (counts[it.basket] || 0) + 1;
     $('.sb-n', home).textContent = counts[it.basket];
-    ok ? sound?.ding() : sound?.buzz();
     $('#sortSay').innerHTML = `${ok ? '<b>Right!</b>' : `It goes in <b>${esc(baskets.find((b) => b.id === it.basket).label)}</b>.`} ${esc(it.text)}
       <button class="btn primary" id="sortNext">${i === items.length - 1 ? 'See my score' : 'Next'}</button>`;
     score(`${i + 1} of ${items.length} · ${right} right`);

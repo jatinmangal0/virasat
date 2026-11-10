@@ -79,7 +79,6 @@ a { color: inherit; }
 .burger, .burger::before, .burger::after { display: block; width: 24px; height: 3px; background: var(--ink); border-radius: 2px; position: relative; }
 .burger::before, .burger::after { content: ''; position: absolute; left: 0; }
 .burger::before { top: -7px; } .burger::after { top: 7px; }
-#soundBtn .wave { display: none; } #soundBtn[aria-pressed="true"] .wave { display: block; } #soundBtn[aria-pressed="true"] .mute { display: none; }
 
 /* drawer */
 .drawer {
@@ -1687,9 +1686,9 @@ body:not(.is-night) .ex-find-box input { background-color: #fffdf6; }
 body.is-night .ex-tip { background: var(--cream); color: var(--ink); }
 
 /* ---------- small phones: nothing spills off the screen (9 Nov) ----------
-   The header needed 363px, so on any phone narrower than that (320–360px, many Android phones) the sound
+   The header needed 363px, so on any phone narrower than that (320–360px, many Android phones) the last
    button stuck out, the whole site became wider than the screen and every page (street, letter, Explore)
-   was cut off on the right. Below 380px the logo and the round buttons shrink a little so all six fit. */
+   was cut off on the right. Below 380px the logo and the round buttons shrink a little so all the buttons fit. */
 @media (max-width: 380px) {
   .topbar { padding: 0 4px; }
   .topbar .logo { font-size: min(27px, 7vw); }

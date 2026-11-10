@@ -18,7 +18,7 @@ import { renderGames } from './explore-games.js';
 import { renderFood } from './explore-food.js';
 import { mountSwitch } from './night.js';
 
-let ctx;          // what app.js shares: state, CITIES, esc, sound, onClose
+let ctx;          // what app.js shares: state, CITIES, esc, onClose
 let run = null;   // the open page: { id, c, places, history, tab, view, story: { outline, g, place } }
 
 // line icons for the menu (they take the text colour)
@@ -174,7 +174,6 @@ function showTab(tab, byHand) {
   if (tab !== 'map') closePlace(true);
   if (byHand) {
     history.replaceState(history.state, '', location.pathname + location.search + (tab === 'map' ? '' : `#${tab}`));
-    ctx.sound?.tap();
   }
   // the map is drawn first whatever opens, so it is there behind the panels
   if (first || tab === 'map') { layout(first); run.drawn = true; }

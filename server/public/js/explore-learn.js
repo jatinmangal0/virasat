@@ -62,7 +62,7 @@ function drawShelf() {
         <b>${esc(a.title)}</b><span>${esc(a.blurb)}</span>
         <small>${progressLine(a, d)}</small></button>`).join('')}</div>`
     : `<p class="ex-note">${esc(S.run.c.name)}'s lessons open once a few more facts are checked.</p>`;
-  $$('.ln-tile', S.panel).forEach((b) => b.addEventListener('click', () => { S.ctx.sound?.tap(); open(ACTS.find((a) => a.id === b.dataset.act)); }));
+  $$('.ln-tile', S.panel).forEach((b) => b.addEventListener('click', () => open(ACTS.find((a) => a.id === b.dataset.act))));
   fillChip();
 }
 
@@ -92,7 +92,7 @@ function open(a) {
       <span class="ln-chip" id="lnChip"></span>
     </div>
     <div class="ln-area ln-${a.id}" id="lnArea"></div>`;
-  $('#lnBack').addEventListener('click', () => { S.ctx.sound?.tap(); drawShelf(); });
+  $('#lnBack').addEventListener('click', () => drawShelf());
   fillChip();
   const area = $('#lnArea'), me = {};
   S.run.learning = me;
@@ -165,13 +165,11 @@ function playStory(area, alive) {
     const next = Math.max(0, Math.min(list.length - 1, at + d));
     if (next === at) return;
     at = next;
-    S.ctx.sound?.paper();
     draw(reduced() ? 0 : d);
   };
   const finish = () => {
     store(doneKey('story'), { at: 0, done: true });
     earn('learn_story', 'story', $('#lnNext'));
-    S.ctx.sound?.thunk();
     area.innerHTML = `
       <div class="fc-done">
         <div class="fc-done-mark" aria-hidden="true">📜</div>
@@ -241,12 +239,10 @@ function playCheck(area, alive) {
       if (right) {
         r.done++;
         if (!r.missed.has(q.id)) { r.firstTry++; earn('learn_check', q.id, b); }
-        S.ctx.sound?.ding();
         $('#lnSaid').innerHTML = `Yes! <b>${esc(q.title)}</b>. ${q.src ? `<a href="${esc(q.src)}" target="_blank" rel="noopener">Source</a>` : ''}`;
       } else {
         r.missed.add(q.id);
         r.queue.splice(Math.min(r.queue.length, 2 + Math.floor(Math.random() * 2)), 0, q);   // it comes back soon
-        S.ctx.sound?.tap();
         $('#lnSaid').innerHTML = `Not this time. It is <b>${esc(q.title)}</b>. It will come back in a moment.`;
       }
       const next = document.createElement('button');
@@ -261,7 +257,6 @@ function playCheck(area, alive) {
     const best = store(doneKey('check'));
     if (best == null || r.firstTry > best) store(doneKey('check'), r.firstTry);
     const missed = all.filter((x) => r.missed.has(x.id));
-    S.ctx.sound?.thunk();
     area.innerHTML = `
       <div class="fc-done">
         <div class="fc-done-mark" aria-hidden="true">${r.firstTry === r.total ? '🏅' : '🌼'}</div>
@@ -275,7 +270,7 @@ function playCheck(area, alive) {
       </div>`;
     $('#lnMissed')?.addEventListener('click', () => round(missed));
     $('#lnAgain').addEventListener('click', () => round(all));
-    $('#lnShelf').addEventListener('click', drawShelf);
+    $('#lnShelf').addEventListener('click', () => drawShelf());
   };
   round(all);
 }
@@ -327,11 +322,9 @@ function playWalk(area, alive) {
     const next = Math.max(0, Math.min(list.length - 1, at + d));
     if (next === at) return;
     at = next;
-    S.ctx.sound?.paper();
     draw(reduced() ? 0 : d);
   };
   const finish = () => {
-    S.ctx.sound?.thunk();
     area.innerHTML = `
       <div class="fc-done">
         <div class="fc-done-mark" aria-hidden="true">🚶</div>

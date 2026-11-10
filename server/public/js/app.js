@@ -4,7 +4,6 @@ import { initExplore, openExplore, closeExplore, exploreIsOpen } from './explore
 import { stampHTML } from './stamps.js';
 import { initClasses, openJoin } from './classes.js';
 import { $, $$, sleep, clamp, esc, reduced, api } from './lib.js';
-import { makeSound } from './sound.js';
 import { initPoints, syncGuestPoints, noteTotal } from './points.js';
 import { initPassport, openJourney, openRecall, checkFading, openFadingRecall } from './passport.js';
 // City content comes from the database through the API (/api/cities), loaded in boot().
@@ -14,11 +13,7 @@ let CITIES = {};
 const nextFrame = () => Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise((r) => setTimeout(r, 60))]);
 const firstName = (n) => String(n || '').split(' ')[0] || 'Explorer';
 
-// Sound is on unless the visitor turned it off (remembered on this device). People who ask their device for
-// reduced motion start with it off, and can turn it on.
-const SOUND_KEY = 'virasat.sound';
-const soundSaved = (() => { try { return localStorage.getItem(SOUND_KEY); } catch { return null; } })();
-const state = { user: null, config: { googleClientId: null, smsMode: 'demo' }, busy: false, city: null, seq: 0, afterAuth: null, sound: soundSaved ? soundSaved === 'on' : !reduced(), fast: false };
+const state = { user: null, config: { googleClientId: null, smsMode: 'demo' }, busy: false, city: null, seq: 0, afterAuth: null, fast: false };
 
 // Cities you have already flown into get the short version of the arrival: same beats, much faster.
 const WALK = 150; // Gaju's walking speed, in street units per second
@@ -46,15 +41,8 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
-// ---------------- sound (effects, Gaju's footsteps, background music) ----------------
-const sound = makeSound(() => state.sound);
-// browsers allow sound only after a click, tap or key press, so the first one anywhere starts it
-const unlockSound = () => { sound.unlock(); for (const e of ['pointerdown', 'keydown', 'touchend']) removeEventListener(e, unlockSound, true); };
-for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlockSound, true);
-function showSoundBtn() {
-  $('#soundBtn').setAttribute('aria-pressed', state.sound);
-  $('#soundBtn').setAttribute('aria-label', state.sound ? 'Turn sound off' : 'Turn sound on');
-}
+// The site has no sound for now (removed 10 Nov); forget the old on/off choice saved on this device.
+try { localStorage.removeItem('virasat.sound'); } catch { /* private mode: fine */ }
 
 // ---------------- ticker, drawer, header ----------------
 // Greetings from across India scroll in the top bar. They come from the database (checked by the
@@ -159,15 +147,6 @@ function setupChrome() {
 
   $('#accountBtn').onclick = () => (state.user ? openJourney() : openAuth());
   $('#journeyBtn').onclick = openJourney;
-  showSoundBtn();
-  $('#soundBtn').onclick = () => {
-    state.sound = !state.sound;
-    try { localStorage.setItem(SOUND_KEY, state.sound ? 'on' : 'off'); } catch { /* private mode: fine */ }
-    showSoundBtn();
-    sound.unlock();
-    sound.update();
-    if (state.sound) sound.ding();
-  };
   // In a city, PageDown / Space / → move down a screen and PageUp / ← move back: classroom clickers send these.
   document.addEventListener('keydown', (e) => {
     const view = $('#city');
@@ -231,19 +210,12 @@ function setupStreet() {
   $$('.gate', world).forEach((g) => g.addEventListener('click', () => goToCity(g.dataset.city)));
 
   const gaju = $('#gaju');
-  // Footsteps follow the walk animation itself: one footfall each time a step cycle starts (every .42s, see the
-  // "walk" keyframes in style.css), so they start when he starts, stop when he stops, and stay in step.
-  const body = $('.gaju-body', gaju);
-  const step = (e) => { if (e.target === body && e.animationName === 'walk' && gaju.classList.contains('walking')) sound.footstep(); };
-  body.addEventListener('animationstart', step);
-  body.addEventListener('animationiteration', step);
   const tell = () => {
     if (state.busy) return;
     if (openFadingRecall()) return;
     const all = Object.values(CITIES).flatMap((c) => c.sections.find((s) => s.id === 'facts')?.items.map((i) => i.title) || []);
     say(all.length ? `Fun fact: ${all[Math.floor(Math.random() * all.length)]}! Pick a city to learn more.` : 'Pick a city and I will walk you there!', 4200);
     gaju.classList.remove('cheer'); void gaju.offsetWidth; gaju.classList.add('cheer');
-    sound.toot();
   };
   gaju.addEventListener('click', tell);
   gaju.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(); } });
@@ -432,7 +404,6 @@ async function goToCity(city, { quick = false } = {}) {
   startLoop();
   $('#callout').classList.add('away');
   say(`Chalo! To ${c.name}!`);
-  sound.toot();
   await walkTo(GATES[city]);
   if (my !== state.seq) return;
   const gaju = $('#gaju');
@@ -725,11 +696,11 @@ async function boot() {
   addPins();
   setupChrome();
   setupAuth();
-  initCity({ state, CITIES, api, sound, esc, firstName, openAuth, showEarned, goToCity, goExplore, resetStreet, markSeen, sequenceDone });
+  initCity({ state, CITIES, api, esc, firstName, openAuth, showEarned, goToCity, goExplore, resetStreet, markSeen, sequenceDone });
   initPoints({ state, api, toast });
-  initExplore({ state, CITIES, api, esc, sound, onClose: leaveExplore });
+  initExplore({ state, CITIES, api, esc, onClose: leaveExplore });
   $('#skipBtn').onclick = speedUp;
-  initPassport({ state, CITIES, openModal, closeModal, openAuth, logout, sound, showEarned, say });
+  initPassport({ state, CITIES, openModal, closeModal, openAuth, logout, showEarned, say });
   initClasses({ state, CITIES, api, esc, toast, openModal, closeModal, openJourney,
     onJoined: (d) => {
       if (d.user && !state.user) { state.user = d.user; renderHeader(); }

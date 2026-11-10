@@ -35,7 +35,7 @@ const speedUp = (anim) => { anim.playbackRate = 1 / pace(); return anim; };
 const SEAL_MARK = { udaipur: 'वि', kolkata: 'বি' };
 const LANG = { udaipur: 'hi', kolkata: 'bn' };
 
-let ctx;      // what app.js shares: state, CITIES, api, sound, esc, firstName, openAuth, showEarned, goToCity, resetStreet
+let ctx;      // what app.js shares: state, CITIES, api, esc, firstName, openAuth, showEarned, goToCity, resetStreet
 let cur = null; // the open city: { id, c, my, rope, story, ... }
 
 export function initCity(shared) {
@@ -210,7 +210,7 @@ function drawTie() {
 }
 
 async function deliver(my) {
-  const { state, sound } = ctx;
+  const { state } = ctx;
   const check = () => { if (my !== state.seq) throw new Error('cancelled'); };
   const sc = $('#scroll'), pg = $('#pigeon'), view = $('#city');
   if (reduced()) {
@@ -244,7 +244,6 @@ async function deliver(my) {
   check();
   pg.hidden = false;
   pg.classList.add('flying');
-  sound.whoosh();
   // it comes in already flying (no slow start off-screen) and eases into the hover
   const timing = { duration: 3400, easing: 'cubic-bezier(.2,.2,.35,1)', fill: 'both' };
   const flyPg = speedUp(pg.animate(path.map(([x, y, rot], i) => ({ transform: `translate(${x + px}px, ${y + py}px) rotate(${rot}deg)`, offset: offs[i] })), timing));
@@ -269,11 +268,9 @@ async function deliver(my) {
     { transform: `translate(${px - innerWidth * 0.2}px, ${py - hover - innerHeight * 0.16}px) rotate(-10deg)`, offset: 0.4 },
     { transform: `translate(${-pw - 60}px, ${-innerHeight * 0.45}px) rotate(-16deg)` },
   ], { duration: 2800, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'both' });
-  sound.whoosh();
   settle(away).then(() => { pg.hidden = true; pg.classList.remove('flying', 'released'); away.cancel(); });
   await settle(drop);
   check();
-  sound.thunk();
   drop.cancel();
   sc.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(6px) scaleY(.97)' }, { transform: 'translateY(0)' }], { duration: 600, easing: 'ease-out' });
   view.classList.add('show-title');
@@ -283,7 +280,7 @@ async function deliver(my) {
 // ---------------------------------------------------------------- break the seal and unroll
 let opening = false;
 async function breakSeal(my) {
-  const { state, sound, api, showEarned } = ctx;
+  const { state, api, showEarned } = ctx;
   if (opening || !cur || my !== state.seq) return;
   opening = true;
   const view = $('#city'), sc = $('#scroll'), sheet = $('#sheet');
@@ -293,7 +290,6 @@ async function breakSeal(my) {
   try {
     const check = () => { if (my !== state.seq) throw new Error('cancelled'); };
     sc.classList.add('broken');
-    sound.crack();
     await wait(700);
     check();
     if (state.user) api('/api/progress/visit', { city: cur.id }).then(showEarned);
@@ -309,7 +305,6 @@ async function breakSeal(my) {
     // unroll: the bottom roller travels down, the city's picture fills the top half
     const target = $('#letter').offsetHeight;
     view.classList.add('opened');
-    sound.paper();
     const roll = speedUp(sheet.animate([{ height: '0px' }, { height: target + 'px' }], { duration: reduced() ? 1 : 3400, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' }));
     await settle(roll);
     check();

@@ -44,7 +44,7 @@ function drawDecks() {
     </div>
     <div class="fc-stage" id="fcStage"></div>
     <p class="fc-help">Tap the card to turn it · <b>Got it</b> or <b>Again</b> · on a keyboard: Space, → and ←</p>`;
-  $$('.fc-deck', S.panel).forEach((b) => b.addEventListener('click', () => { st.deck = b.dataset.deck; S.ctx.sound?.tap(); drawDecks(); startRound(); }));
+  $$('.fc-deck', S.panel).forEach((b) => b.addEventListener('click', () => { st.deck = b.dataset.deck; drawDecks(); startRound(); }));
 }
 
 function startRound(only) {
@@ -100,7 +100,6 @@ function flip() {
   el.classList.toggle('flipped', on);
   el.setAttribute('aria-pressed', on);
   $('#fcFlip').textContent = on ? 'Turn back' : 'Turn over';
-  S.ctx.sound?.paper();
 }
 
 // Right: I knew it. Left: show me again later in this round.
@@ -114,13 +113,11 @@ function answer(knew) {
     if (!r.missed.has(card.id)) r.firstTry++;
     if (!known.has(card.id)) S.earn?.('learn_card', card.id, $('#fcGot'));
     known.add(card.id);
-    S.ctx.sound?.ding();
   } else {
     r.missed.add(card.id);
     r.queue.shift();
     r.queue.splice(Math.min(r.queue.length, 3 + Math.floor(Math.random() * 3)), 0, card);   // back in a few cards
     known.delete(card.id);
-    S.ctx.sound?.tap();
   }
   store(learnedKey(), [...known]);
   updateDeckCounts();
@@ -186,7 +183,6 @@ function drawDone() {
         <button class="btn" id="fcGames">Play a game about ${esc(S.run.c.name)} →</button>
       </div>
     </div>`;
-  S.ctx.sound?.thunk();
   $('#fcMissed')?.addEventListener('click', () => startRound(missed));
   $('#fcAgainAll').addEventListener('click', () => startRound());
   $('#fcGames').addEventListener('click', () => S.showTab('games'));

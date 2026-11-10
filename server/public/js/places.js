@@ -213,7 +213,6 @@ export function openPlace(i) {
     strip.addEventListener('scroll', mark, { passive: true });
     mark();
   }
-  ctx.sound?.tap();
   $('.pm-card', box).focus({ preventScroll: true });
 }
 

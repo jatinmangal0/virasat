@@ -29,7 +29,7 @@ function drawQuestion() {
 }
 
 async function answer(choice) {
-  const { api, esc, sound } = ctx, q = cur().quiz, run = cur(), item = q.pool[q.i];
+  const { api, esc } = ctx, q = cur().quiz, run = cur(), item = q.pool[q.i];
   const btns = $$('#sealq .q-opt');
   btns.forEach((b) => { b.disabled = true; });
   let ok, right;
@@ -44,7 +44,6 @@ async function answer(choice) {
   if (ok) q.right++;
   btns[choice].classList.add(ok ? 'right' : 'wrong');
   btns[right]?.classList.add('right');
-  ok ? sound.ding() : sound.buzz();
   const last = q.i === q.pool.length - 1;
   $('#qFeedback').innerHTML = (ok ? '<b>Shabash!</b> That is right.' : `Not quite. The answer is <b>${esc(item.options[right])}</b>.`) +
     `<br><button class="btn primary q-next" id="qNext">${last ? 'Press the seal' : 'Next question'}</button>`;
@@ -53,7 +52,7 @@ async function answer(choice) {
 }
 
 async function finishQuiz() {
-  const { state, api, showEarned, esc, sound } = ctx, q = cur().quiz, run = cur();
+  const { state, api, showEarned, esc } = ctx, q = cur().quiz, run = cur();
   const share = q.right / q.pool.length;
   const seals = share === 1 ? 3 : share >= 0.8 ? 2 : share >= 0.6 ? 1 : 0;
   const mark = SEAL_MARK[cur().id] || 'V';
@@ -63,7 +62,6 @@ async function finishQuiz() {
       <div class="wax-row">${[0, 1, 2].map((k) => `<div class="wax ${k < seals ? 'press' : 'off'}" style="--d:${k * 0.25}s">${mark}</div>`).join('')}</div>
       <h4>${q.right} of ${q.pool.length} right</h4><p>${esc(words)}</p>
       <button class="btn" id="qAgain">Try again</button></div>`;
-  if (seals) sound.thunk();
   $('#qAgain').addEventListener('click', () => startQuiz(cur().c));
   layoutAfterOpen();
   const real = q.picks.filter((p) => !p.draft);
