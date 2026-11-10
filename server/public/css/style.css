@@ -1865,59 +1865,18 @@ body:not(.is-night) .pts-chip .pts-word { color: #5a4a42; }
 .hs-stage { min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
 .hs-house { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
 .hs-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 0 #00000026); }
-/* the house's paper colours (day), then night */
-.hs-ground { fill: #00000026; }
-.hs-stone { fill: #e8a27c; }
-.hs-stone-dark, .hs-empty { fill: #c97a55; }
-.hs-plinth { fill: #b85f3e; }
-.hs-trim { fill: #fbe3c4; }
-.hs-dome { fill: #fbefd9; stroke: #d9b98c; stroke-width: 3; }
-.hs-dome-line { fill: none; stroke: #e0c9a5; stroke-width: 3; }
-.hs-gold, .hs-sun { fill: #e9ad1c; }
-.hs-pillar { fill: #f6dcbc; stroke: #c98a5c; stroke-width: 2; }
-.hs-scallop { stroke: #f6dcbc; stroke-width: 9; stroke-linecap: round; }
-.hs-wall { fill: url(#hsWall); }
-.hs-wall-plain { fill: #e9bf8a; }
-.hs-floor { fill: #9b5a32; }
-.hs-step { fill: #c98a5c; stroke: #9b5a32; stroke-width: 2; }
-.hs-rail { stroke: #6b3a1f; stroke-width: 5; stroke-linecap: round; }
-.hs-arch-win { fill: #8fb3e6; stroke: #6b3a1f; stroke-width: 5; }
-.hs-win-bar { stroke: #6b3a1f; stroke-width: 3; }
-.hs-sky { fill: #bfe0f2; }
-.hs-frame { fill: #c98a1a; stroke: #6b3a1f; stroke-width: 2; }
-.hs-seat { fill: #b5281c; }
-.hs-bolster { fill: #f7c744; stroke: #b5281c; stroke-width: 2; }
-.hs-table { fill: #7a4424; }
-.hs-card { fill: #fdf6ea; stroke: #2b45a6; stroke-width: 3; }
-.hs-card.b { stroke: #b5281c; }
-.hs-basket { fill: var(--c); stroke: #7a4424; stroke-width: 2; }
-.hs-weave, .hs-handle { fill: none; stroke: #7a4424; stroke-width: 2.5; }
-.hs-piece { fill: #f2a46b; stroke: #6b3a1f; stroke-width: 2; }
-.hs-cord { stroke: #6b3a1f; stroke-width: 2; }
-.hs-lamp { fill: #8a6a4a; }
-.hs-lamp.on { fill: #ffd27a; filter: drop-shadow(0 0 8px #ffb84d); }
-.hs-lamp-top { fill: #6b3a1f; }
-.hs-glow { fill: url(#hsGlow); pointer-events: none; }
-.hs-string { fill: none; stroke: #3c8c5a; stroke-width: 2; }
-.hs-flower { fill: #f29a1d; stroke: #c4600e; stroke-width: 1.5; }
-.hs-flower.b { fill: #f7c744; }
-.hs-shade { fill: #1a110d; opacity: .78; }
-.hs-r.dark .hs-sun { opacity: .4; }
-body.is-night .hs-stone { fill: #8a5a46; }
-body.is-night :is(.hs-stone-dark, .hs-empty) { fill: #6e4434; }
-body.is-night .hs-plinth { fill: #5e3526; }
-body.is-night .hs-trim { fill: #c9a98a; }
-body.is-night .hs-dome { fill: #cdbfa8; stroke: #8f7a5c; }
-body.is-night .hs-dome-line { stroke: #a8977a; }
-body.is-night .hs-pillar { fill: #c2a585; stroke: #6e4434; }
-body.is-night .hs-scallop { stroke: #c2a585; }
-body.is-night .hs-wall-plain { fill: #8f6a4c; }
-body.is-night .hs-step { fill: #7a5640; }
-body.is-night .hs-sky { fill: #16204a; }
+/* the drawing carries its own colours (explore-games.js houseSVG); at night the house dims and the lit rooms glow */
+.hs-shade { fill: #1a110d; opacity: .74; }
+.hs-glow { pointer-events: none; mix-blend-mode: screen; }
+.hs-lamp.on { filter: drop-shadow(0 0 8px #ffb84d); }
+body.is-night .hs-shell { filter: brightness(.5) saturate(.8); }
+body.is-night .hs-r.soon, body.is-night .hs-r.lit { filter: saturate(1.05); }
+body.is-night .hs-sky { filter: brightness(.35) saturate(.9) hue-rotate(15deg); }
 body.is-night .hs-sun { fill: #f6ead2; }
-body.is-night .hs-arch-win { fill: #1d2a5c; }
-body.is-night .hs-svg { filter: drop-shadow(0 0 40px #ffb84d22); }
-body.is-night .hs-glow { opacity: 1.4; }
+body.is-night .hs-back { opacity: .45; }
+.hs-room.soon { cursor: pointer; }
+.hs-room.soon .hs-plaque { background: #fdf6eacc; font-style: italic; }
+.hs-room.soon .hs-plaque i { background: #c1543a; }
 
 /* the rooms are buttons over the drawing */
 .hs-room { position: absolute; border: 0; padding: 0; background: none; border-radius: 4px; cursor: pointer; font-size: 2.1cqw; color: var(--ink);
@@ -2059,3 +2018,6 @@ body:not(.is-night) .explore .pz-level[aria-pressed="true"] { background: #f2b33
 }
 
 @media (prefers-reduced-motion: reduce) { .pp-part { animation: none !important; } }
+.hs-room .hs-mari { top: auto; bottom: 16%; right: 4%; }
+/* the haveli drawing is 1000 × 830 (explore-games.js VIEW) */
+.hs-house { aspect-ratio: 1000 / 830; width: min(100cqw, 100cqh * 1000 / 830); }

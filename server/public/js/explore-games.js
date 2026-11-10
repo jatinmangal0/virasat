@@ -16,14 +16,14 @@ let S;   // { ctx, run, panel, showTab } from explore.js
 const countGoals = (n, unit) => [Math.round(n / 3), Math.round((2 * n) / 3), n].map((k) => ({ text: `${k} ${unit} right`, short: `${k}`, ok: (r) => r >= k }));
 const GAMES = [
   { id: 'picture', icon: '🖼️', img: 'assets/game-picture-this.webp', title: 'Picture this', blurb: 'Look at the photo. Which of the four is it?', max: 8, unit: 'right',
-    room: 'Photo gallery', ok: (d) => d.photos.length >= 8, play: playPicture, goals: () => countGoals(8, 'of 8') },
+    room: 'Miniature parlour', ok: (d) => d.photos.length >= 8, play: playPicture, goals: () => countGoals(8, 'of 8') },
   { id: 'memory', icon: '🃏', title: 'Memory pairs', blurb: 'Turn two cards at a time. Match each photo to its name.', max: null, unit: 'moves',
-    room: 'Card room', ok: (d) => d.photos.length >= 6, play: playMemory,
+    room: 'Bengal room', ok: (d) => d.photos.length >= 6, play: playMemory,
     goals: () => [{ text: 'Find all 6 pairs', short: 'all', ok: () => true }, { text: 'In 16 moves or fewer', short: '≤16', ok: (m) => m <= 16 }, { text: 'In 11 moves or fewer', short: '≤11', ok: (m) => m <= 11 }] },
   { id: 'sort', icon: '🧺', title: 'Sort the city', blurb: 'Is it food, a festival or a landmark? Drop it in the right basket.', max: 9, unit: 'right',
-    room: 'Basket store', ok: (d) => d.baskets.length >= 2, play: playSort, goals: () => { const n = sortCount(); return countGoals(n, `of ${n}`); } },
+    room: 'Kitchen', ok: (d) => d.baskets.length >= 2, play: playSort, goals: () => { const n = sortCount(); return countGoals(n, `of ${n}`); } },
   { id: 'puzzle', icon: '🧩', title: 'Jigsaw puzzle', blurb: 'Put a photo of the city back together, piece by piece.', max: 3, unit: 'levels',
-    room: 'Puzzle terrace', ok: (d) => d.photos.length >= 1, play: playPuzzle,
+    room: 'Map library', ok: (d) => d.photos.length >= 1, play: playPuzzle,
     goals: () => LEVELS.map((l, k) => ({ text: `Level ${k + 1}: ${l * l} pieces`, short: `${l * l}`, ok: (lv) => lv > k })) },
 ];
 
@@ -82,15 +82,31 @@ function isOpen(g) {
 }
 
 // ---------- the house ----------
-// Room boxes in the house drawing's units (1000 × 1000): ground floor, first floor, the chhatri on the roof.
-const BOX = [
-  { x: 110, y: 690, w: 380, h: 236 },
-  { x: 510, y: 690, w: 380, h: 236 },
-  { x: 110, y: 432, w: 530, h: 236 },
-  { x: 330, y: 214, w: 340, h: 196 },
-];
-const STAIRS = { x: 660, y: 432, w: 230, h: 236 };
+// Jatin's brief (10 Nov): a cut-away haveli dollhouse, front-on and symmetrical, on a warm cream-gold glow.
+// Two floors of three rooms between carved teak pillars, jaali balconies, jharokha windows, scalloped arches,
+// a tiled sloping roof and small brass-ringed doors. Each room is a small lit scene: an Udaipur miniature
+// parlour with a pichwai of cows and lotuses, a courtyard with a jhoola and a fountain, a Bengal room with a
+// red-oxide floor, green shutters and alpona, a kitchen of brass and clay, a library nook with maps and
+// letters, and a rooftop terrace with marigolds and kites. Stamps, wax seals and a passport hide in the
+// scenes, and Gaju is the baby elephant. Drawn in SVG with a brush-texture filter (it is not a painting).
+//
+// Rooms in the drawing's units (1000 × 1000). Four rooms hold games; the courtyard and the terrace wait
+// for the next games.
+const ROOM_W = 254, ROOM_H = 260, COLS = [96, 373, 650], TOP = 334, LOW = 634;
+const SLOT = {
+  picture: { x: COLS[0], y: LOW, scene: parlour },
+  courtyard: { x: COLS[1], y: LOW, scene: courtyard, soon: 'Courtyard' },
+  memory: { x: COLS[2], y: LOW, scene: bengalRoom },
+  sort: { x: COLS[0], y: TOP, scene: kitchen },
+  terrace: { x: COLS[1], y: TOP, scene: terrace, soon: 'Rooftop terrace' },
+  puzzle: { x: COLS[2], y: TOP, scene: library },
+};
+const SOON = ['courtyard', 'terrace'];
+// the drawing's view: the full width, from just above the roof's finials to the ground
+const VIEW = { y: 140, h: 830 };
 const pc = (v) => `${v / 10}%`;
+const pcy = (v) => `${((v - VIEW.y) / VIEW.h) * 100}%`;
+const pch = (v) => `${(v / VIEW.h) * 100}%`;
 
 function drawHub({ walkFrom = null } = {}) {
   const { esc } = S.ctx;
@@ -99,23 +115,25 @@ function drawHub({ walkFrom = null } = {}) {
   if (!rooms.length) { S.panel.innerHTML = `<p class="ex-note">${esc(S.run.c.name)}'s games open once a few more facts are checked.</p>`; return; }
   // Gaju stands in the room you last chose, or the highest open room
   const open = rooms.filter(isOpen);
-  let here = rooms.find((g) => g.id === S.run.houseRoom && isOpen(g)) || open[open.length - 1];
+  const here = rooms.find((g) => g.id === S.run.houseRoom && isOpen(g)) || open[open.length - 1];
   S.run.houseRoom = here.id;
   const total = rooms.reduce((n, g) => n + wonOf(g).size, 0);
+  const box = (id) => { const b = SLOT[id]; return `left:${pc(b.x)};top:${pcy(b.y)};width:${pc(ROOM_W)};height:${pch(ROOM_H)}`; };
   S.panel.innerHTML = `
     <div class="hs">
       <div class="hs-stage"><div class="hs-house" id="hsHouse">
         ${houseSVG(rooms)}
         ${rooms.map((g, i) => {
-          const b = BOX[i], open = isOpen(g), won = wonOf(g);
-          return `<button class="hs-room ${open ? 'open' : 'locked'} ${won.size === 3 ? 'full' : ''}" data-game="${g.id}"
-            style="left:${pc(b.x)};top:${pc(b.y)};width:${pc(b.w)};height:${pc(b.h)}"
+          const open = isOpen(g), won = wonOf(g);
+          return `<button class="hs-room ${open ? 'open' : 'locked'} ${won.size === 3 ? 'full' : ''}" data-game="${g.id}" style="${box(g.id)}"
             aria-label="Room ${i + 1}, ${esc(g.room)}: ${esc(g.title)}. ${open ? `${won.size} of 3 marigolds.` : 'Locked.'}">
             <span class="hs-plaque"><i>${i + 1}</i><span class="hs-nm"> ${esc(g.room)}</span></span>
             <span class="hs-mari" aria-hidden="true">${[1, 2, 3].map((n) => `<b class="${won.has(n) ? 'on' : ''}">✿</b>`).join('')}</span>
             ${open ? '' : `<span class="hs-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></span>`}
           </button>`;
         }).join('')}
+        ${SOON.map((id) => `<button class="hs-room soon" data-soon="${id}" style="${box(id)}" aria-label="${esc(SLOT[id].soon)}: a new game is coming here.">
+          <span class="hs-plaque"><i>✦</i><span class="hs-nm"> ${esc(SLOT[id].soon)}</span></span></button>`).join('')}
         <div class="hs-gaju" id="hsGaju" aria-hidden="true">${puppetHTML(GAJU)}</div>
       </div></div>
       <aside class="hs-side">
@@ -133,8 +151,9 @@ function drawHub({ walkFrom = null } = {}) {
   if (walkFrom && walkFrom !== here) requestAnimationFrame(() => placeGaju(here, true));
   showRoom(here);
   $$('.hs-room', S.panel).forEach((b) => b.addEventListener('click', () => {
-    const g = GAMES.find((x) => x.id === b.dataset.game);
     S.ctx.sound?.tap();
+    if (b.dataset.soon) return showSoon(b.dataset.soon);
+    const g = GAMES.find((x) => x.id === b.dataset.game);
     if (!isOpen(g)) return showRoom(g);
     if (S.run.houseRoom === g.id) return start(g);   // a second tap on the room you are in starts its game
     const from = GAMES.find((x) => x.id === S.run.houseRoom);
@@ -148,16 +167,12 @@ function drawHub({ walkFrom = null } = {}) {
 function placeGaju(g, walk, from = null) {
   const el = $('#hsGaju');
   if (!el) return;
-  const b = BOX[roomsOf().indexOf(g)];
-  const w = b.w > 360 ? 128 : 112, h = w * (GAJU.h / GAJU.w);
-  const x = b.x + 26, y = b.y + b.h - h - 8;
-  if (from) {
-    const fb = BOX[roomsOf().indexOf(from)];
-    el.classList.toggle('right', fb && fb.x + 26 < x);
-  }
+  const b = SLOT[g.id], w = 104, h = w * (GAJU.h / GAJU.w);
+  const x = b.x + 16, y = b.y + ROOM_H - h - 10;
+  if (from) el.classList.toggle('right', SLOT[from.id].x < x);
   el.style.width = pc(w);
   el.style.left = pc(x);
-  el.style.top = pc(y);
+  el.style.top = pcy(y);
   if (walk && !reduced()) {
     el.classList.add('walk');
     clearTimeout(el._t);
@@ -182,118 +197,251 @@ function showRoom(g) {
       : `<p class="hs-locked">Locked. Win a marigold in room ${i}, the ${esc(rooms[i - 1].room)}, to open it.</p>`}`;
   $('#hsPlay')?.addEventListener('click', () => { S.ctx.sound?.tap(); start(g); });
 }
+function showSoon(id) {
+  $('#hsCard').innerHTML = `<p class="hs-kicker">${S.ctx.esc(SLOT[id].soon)}</p><h3><span aria-hidden="true">✦</span> Coming soon</h3>
+    <p>Gaju is getting this room ready. A new game about ${S.ctx.esc(S.run.c.name)} will live here.</p>`;
+}
 
-// The drawing: a cut-away haveli in the street's paper-cut colours. Open rooms are lit; locked ones are dark.
+// ---- the drawing ----
+// the brief's palette: marigold gold, terracotta, indigo, peacock green, sandalwood brown and cream
+const C = { gold: '#f2a81d', marigold: '#f7c744', terra: '#c1543a', terraDk: '#8f3523', indigo: '#2b3f8c', indigoDk: '#1c2a63',
+  peacock: '#1f7a6d', sandal: '#c69a6a', sandalDk: '#9b6e45', teak: '#6e4123', teakDk: '#4a2a15', cream: '#f6ead2', ink: '#3b2416', brass: '#d9a42b' };
+const ink = `stroke="${C.ink}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
+
 function houseSVG(rooms) {
-  const lit = rooms.map(isOpen);
-  const props = [photoRoom, cardRoom, basketRoom, puzzleRoom];
-  const arches = (x0, x1, y, r = 10) => { let d = ''; for (let x = x0; x + 2 * r <= x1; x += 2 * r + 4) d += `M${x} ${y}a${r} ${r} 0 0 1 ${2 * r} 0z`; return `<path class="hs-trim" d="${d}"/>`; };
-  const room = (i) => {
-    const b = BOX[i];
-    if (!rooms[i]) return `<rect class="hs-empty" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`;
-    return `<g class="hs-r ${lit[i] ? 'lit' : 'dark'}">
-      <rect class="hs-wall" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>
-      <rect class="hs-floor" x="${b.x}" y="${b.y + b.h - 16}" width="${b.w}" height="16"/>
-      ${props[i](b)}
-      ${lit[i] ? `<circle class="hs-glow" cx="${b.x + b.w * 0.62}" cy="${b.y + 58}" r="${b.h * 0.62}"/>` : ''}
-      ${lantern(b.x + b.w * 0.62, b.y, lit[i])}
-      ${garland(b, wonOf(rooms[i]).size)}
-      ${lit[i] ? '' : `<rect class="hs-shade" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>`}
+  const ids = Object.keys(SLOT);
+  const state = (id) => {
+    if (SLOT[id].soon) return 'soon';
+    const g = rooms.find((x) => x.id === id);
+    return !g ? 'none' : isOpen(g) ? 'lit' : 'dark';
+  };
+  const room = (id) => {
+    const b = { ...SLOT[id], w: ROOM_W, h: ROOM_H }, st = state(id), g = rooms.find((x) => x.id === id);
+    return `<g class="hs-r ${st}">
+      ${b.scene(b)}
+      ${st === 'lit' || st === 'soon' ? `<ellipse cx="${b.x + b.w / 2}" cy="${b.y + 70}" rx="${b.w * 0.62}" ry="${b.h * 0.55}" fill="url(#hsGlow)" class="hs-glow"/>` : ''}
+      ${id === 'terrace' ? '' : lantern(b.x + b.w / 2, b.y, st === 'lit' || st === 'soon')}
+      ${g ? garland(b, wonOf(g).size) : ''}
+      ${st === 'dark' || st === 'none' ? `<rect class="hs-shade" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/>` : ''}
     </g>`;
   };
-  return `<svg class="hs-svg" viewBox="0 0 1000 1000" aria-hidden="true">
+  // scallops along a line (the Rajasthani arch trim)
+  const scallops = (x0, x1, y, r, fill) => { let d = ''; for (let x = x0; x + 2 * r <= x1 + 0.1; x += 2 * r) d += `M${x} ${y} a${r} ${r} 0 0 0 ${2 * r} 0z`; return `<path d="${d}" fill="${fill}" ${ink}/>`; };
+  // a carved teak pillar: base, shaft with rings, bracket capital
+  const pillar = (x, y0, y1, w = 22) => `<g>
+    <rect x="${x}" y="${y0}" width="${w}" height="${y1 - y0}" fill="${C.teak}" ${ink}/>
+    ${[0.25, 0.5, 0.75].map((t) => `<rect x="${x - 3}" y="${y0 + (y1 - y0) * t - 4}" width="${w + 6}" height="8" rx="3" fill="${C.brass}" ${ink}/>`).join('')}
+    <path d="M${x - 10} ${y0} h${w + 20} l-8 16 h${-(w + 4)}z" fill="${C.teakDk}" ${ink}/>
+    <path d="M${x - 6} ${y1} h${w + 12} v-12 h${-(w + 12)}z" fill="${C.teakDk}" ${ink}/></g>`;
+  // a jaali lattice strip
+  const jaali = (x, y, w, h) => {
+    let d = '';
+    for (let k = x + 8; k < x + w; k += 16) d += `M${k} ${y} l8 ${h / 2} l-8 ${h / 2} l-8 ${-h / 2}z`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C.sandal}" ${ink}/><path d="${d}" fill="${C.cream}" opacity=".75" stroke="${C.teakDk}" stroke-width="1.6"/>`;
+  };
+  // a jharokha: a small overhanging balcony window with a scalloped arch and a little canopy
+  const jharokha = (cx, y) => `<g>
+    <path d="M${cx - 30} ${y} q30 -26 60 0z" fill="${C.terra}" ${ink}/>
+    <rect x="${cx - 34}" y="${y}" width="68" height="8" fill="${C.sandalDk}" ${ink}/>
+    <rect x="${cx - 24}" y="${y + 8}" width="48" height="58" fill="${C.indigoDk}" ${ink}/>
+    <path d="M${cx - 24} ${y + 30} q8 -16 16 0 q8 -16 16 0 q8 -16 16 0 v36 h-48z" fill="${C.marigold}" opacity=".85" stroke="${C.ink}" stroke-width="2"/>
+    <rect x="${cx - 30}" y="${y + 66}" width="60" height="12" fill="${C.sandal}" ${ink}/>
+    ${[0, 1, 2].map((k) => `<path d="M${cx - 22 + k * 18} ${y + 78} l7 12 l7 -12" fill="${C.sandalDk}" ${ink}/>`).join('')}</g>`;
+  // a small brass-ringed door
+  const door = (cx, y) => `<g><path d="M${cx - 22} ${y + 74} v-50 a22 22 0 0 1 44 0 v50z" fill="${C.teak}" ${ink}/>
+    <path d="M${cx} ${y + 4} v70" stroke="${C.teakDk}" stroke-width="2"/>
+    ${[-8, 8].map((dx) => `<circle cx="${cx + dx}" cy="${y + 44}" r="5" fill="none" stroke="${C.brass}" stroke-width="2.6"/>`).join('')}
+    ${[30, 54].map((dy) => `<path d="M${cx - 20} ${y + dy} h40" stroke="${C.brass}" stroke-width="1.6" stroke-dasharray="2 5"/>`).join('')}</g>`;
+  // the tiled roof halves (the middle stays open for the terrace)
+  const roof = (x0, x1, peakIn) => {
+    const top = 178, eave = 316, rows = 6;
+    const pts = peakIn ? `${x0} ${eave} ${x0 + 70} ${top} ${x1} ${top} ${x1} ${eave}` : `${x0} ${eave} ${x0} ${top} ${x1 - 70} ${top} ${x1} ${eave}`;
+    let tiles = '';
+    for (let r = 1; r < rows; r++) {
+      const y = top + ((eave - top) * r) / rows, inset = 70 * (1 - r / rows);
+      const a = peakIn ? x0 + inset : x0, z = peakIn ? x1 : x1 - inset;
+      for (let x = a; x + 18 <= z + 0.1; x += 18) tiles += `M${x} ${y} q9 10 18 0`;
+    }
+    return `<polygon points="${pts}" fill="${C.terra}" ${ink}/><path d="${tiles}" fill="none" stroke="${C.terraDk}" stroke-width="2.2"/>
+      <rect x="${x0 - 6}" y="${top - 10}" width="${x1 - x0 + 12}" height="12" rx="3" fill="${C.terraDk}" ${ink}/>
+      ${[x0 + 30, x1 - 30].map((x) => `<path d="M${x} ${top - 10} v-16" stroke="${C.ink}" stroke-width="2"/><circle cx="${x}" cy="${top - 30}" r="7" fill="${C.brass}" ${ink}/>`).join('')}`;
+  };
+  return `<svg class="hs-svg" viewBox="0 ${VIEW.y} 1000 ${VIEW.h}" aria-hidden="true">
     <defs>
-      <radialGradient id="hsGlow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
-      <linearGradient id="hsWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7d79e"/><stop offset="1" stop-color="#eab36b"/></linearGradient>
+      <radialGradient id="hsGlow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hsBack" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="${C.marigold}" stop-opacity=".55"/><stop offset=".7" stop-color="${C.marigold}" stop-opacity=".18"/><stop offset="1" stop-color="${C.marigold}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="hsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd0ea"/><stop offset="1" stop-color="#f3e2b8"/></linearGradient>
+      <!-- the hand-painted look: edges wobble a little (uneven ink) and the colour gets a brush-and-paper grain -->
+      <filter id="hsPaint" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="wob"/>
+        <feDisplacementMap in="SourceGraphic" in2="wob" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.22 0.1" numOctaves="2" seed="11" result="brush"/>
+        <feColorMatrix in="brush" type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.12  0 0 0 0 0.05  0 0 0 -0.6 0.3" result="streaks"/>
+        <feComposite in="streaks" in2="shape" operator="in" result="grain"/>
+        <feBlend in="grain" in2="shape" mode="multiply"/>
+      </filter>
     </defs>
-    <ellipse class="hs-ground" cx="500" cy="968" rx="470" ry="22"/>
-    <!-- roof: parapet with little arches, corner chhatris and the big chhatri in the middle -->
-    <rect class="hs-stone" x="80" y="396" width="840" height="40" rx="4"/>
-    ${arches(96, 904, 430, 9)}
-    ${[150, 850].map((cx) => `<g class="hs-mini">
-      <rect class="hs-stone" x="${cx - 46}" y="318" width="92" height="12" rx="3"/>
-      <rect class="hs-pillar" x="${cx - 40}" y="330" width="12" height="66"/><rect class="hs-pillar" x="${cx + 28}" y="330" width="12" height="66"/>
-      <path class="hs-dome" d="M${cx - 50} 320 Q${cx - 50} 262 ${cx} 250 Q${cx + 50} 262 ${cx + 50} 320z"/>
-      <path class="hs-gold" d="M${cx - 3} 252 v-22 h6 v22z"/><circle class="hs-gold" cx="${cx}" cy="226" r="7"/></g>`).join('')}
-    <rect class="hs-stone" x="300" y="180" width="400" height="36" rx="5"/>
-    ${arches(312, 690, 214, 10)}
-    <path class="hs-dome" d="M300 184 Q304 92 500 66 Q696 92 700 184z"/>
-    <path class="hs-dome-line" d="M380 182 Q392 112 500 84 M620 182 Q608 112 500 84 M500 84 V182"/>
-    <path class="hs-gold" d="M494 68 v-34 h12 v34z"/><circle class="hs-gold" cx="500" cy="30" r="12"/><path class="hs-gold" d="M500 4 l6 14h-12z"/>
-    <!-- walls and floors -->
-    <rect class="hs-stone" x="86" y="432" width="828" height="508" rx="6"/>
-    <rect class="hs-stone-dark" x="86" y="668" width="828" height="22"/>
-    ${arches(96, 904, 690, 9)}
-    <rect class="hs-plinth" x="64" y="926" width="872" height="36" rx="5"/>
-    <path class="hs-trim" d="M440 962 h120 v-8 h-120z"/>
-    ${[0, 1, 2, 3].map(room).join('')}
-    <!-- the stairs between the floors -->
-    <g class="hs-stairs">
-      <rect class="hs-wall-plain" x="${STAIRS.x}" y="${STAIRS.y}" width="${STAIRS.w}" height="${STAIRS.h}"/>
-      ${Array.from({ length: 8 }, (_, k) => `<rect class="hs-step" x="${STAIRS.x + 14 + k * 26}" y="${STAIRS.y + STAIRS.h - 26 - k * 26}" width="${STAIRS.w - 14 - k * 26}" height="26"/>`).join('')}
-      <path class="hs-rail" d="M${STAIRS.x + 20} ${STAIRS.y + STAIRS.h - 70} L${STAIRS.x + STAIRS.w - 10} ${STAIRS.y + 4}"/>
-      <path class="hs-arch-win" d="M${STAIRS.x + 30} ${STAIRS.y + 110} v-46 a26 26 0 0 1 52 0 v46z"/>
+    <ellipse cx="500" cy="560" rx="500" ry="470" fill="url(#hsBack)" class="hs-back"/>
+    <g filter="url(#hsPaint)">
+      <ellipse cx="500" cy="958" rx="460" ry="18" fill="#00000026"/>
+      <!-- the terrace's sky rises above the roofline, with kites -->
+      <g class="hs-r ${state('terrace')}"><rect x="${COLS[1]}" y="150" width="${ROOM_W}" height="${TOP - 150}" fill="url(#hsSky)" class="hs-sky"/>
+        ${kite(COLS[1] + 60, 200, C.terra, -10)}${kite(COLS[1] + 190, 176, C.peacock, 12)}${kite(COLS[1] + 140, 250, C.indigo, 4)}</g>
+      <g class="hs-shell">
+        ${roof(50, COLS[1] - 4, true)}${roof(COLS[2] + 4, 950, false)}
+        <!-- the walls and the floors between the rooms -->
+        <path d="M70 316 H${COLS[1] - 2} V${TOP} H${COLS[2] + ROOM_W + 2} V316 H930 V900 H70z M${COLS[1] - 2} 316 v18" fill="${C.sandal}" ${ink}/>
+        ${scallops(78, COLS[1] - 8, 316, 10, C.cream)}${scallops(COLS[2] + ROOM_W + 6, 924, 316, 10, C.cream)}
+        <rect x="${COLS[1] - 6}" y="${TOP - 18}" width="${ROOM_W + 12}" height="18" fill="${C.sandalDk}" ${ink}/>
+        ${scallops(COLS[1], COLS[1] + ROOM_W - 2, TOP - 18, 9, C.cream)}
+        <rect x="70" y="${TOP + ROOM_H}" width="860" height="${LOW - TOP - ROOM_H}" fill="${C.teakDk}" ${ink}/>
+        <rect x="64" y="900" width="872" height="44" rx="4" fill="${C.terraDk}" ${ink}/>
+        ${scallops(70, 930, 900, 10, C.sandal)}
+        <path d="M430 944 h140 v-10 h-140z M446 934 h108 v-10 h-108z" fill="${C.sandal}" ${ink}/>
+        <!-- side bays: jharokhas upstairs, little brass-ringed doors downstairs -->
+        ${jharokha(46, TOP + 60)}${jharokha(954, TOP + 60)}${door(46, LOW + 140)}${door(954, LOW + 140)}
+        <rect x="18" y="${LOW + 214}" width="56" height="10" fill="${C.sandalDk}" ${ink}/><rect x="926" y="${LOW + 214}" width="56" height="10" fill="${C.sandalDk}" ${ink}/>
+      </g>
+      ${ids.map(room).join('')}
+      <g class="hs-shell">
+        <!-- carved teak pillars between the rooms, and jaali balconies along the upper floor -->
+        ${[COLS[0] - 22, COLS[1] - 22, COLS[2] - 22, COLS[2] + ROOM_W].map((x) => pillar(x + 2, TOP, TOP + ROOM_H) + pillar(x + 2, LOW, LOW + ROOM_H)).join('')}
+        ${jaali(COLS[0], TOP + ROOM_H - 30, ROOM_W, 30)}${jaali(COLS[2], TOP + ROOM_H - 30, ROOM_W, 30)}
+        ${[0, 1, 2].map((k) => `<path d="M${COLS[k]} ${LOW} q${ROOM_W / 6} 26 ${ROOM_W / 3} 0 q${ROOM_W / 6} 26 ${ROOM_W / 3} 0 q${ROOM_W / 6} 26 ${ROOM_W / 3} 0" fill="none" stroke="${C.sandal}" stroke-width="7"/>`).join('')}
+      </g>
     </g>
-    <!-- pillars of the big chhatri, in front of its room -->
-    <rect class="hs-pillar" x="318" y="214" width="20" height="196"/><rect class="hs-pillar" x="662" y="214" width="20" height="196"/>
-    <path class="hs-scallop" d="M338 230 q40 -34 81 0 q40 -34 81 0 q40 -34 81 0 q40 -34 81 0" fill="none"/>
   </svg>`;
 }
 
-const lantern = (x, y, on) => `<path class="hs-cord" d="M${x} ${y} v24"/>
-  <path class="hs-lamp ${on ? 'on' : ''}" d="M${x - 12} ${y + 24} h24 l-5 26 h-14z"/><path class="hs-lamp-top" d="M${x - 15} ${y + 22} h30 l-4 -6 h-22z"/>`;
+const lantern = (x, y, on) => `<path d="M${x} ${y} v22" stroke="${C.ink}" stroke-width="2"/>
+  <path d="M${x - 11} ${y + 22} h22 l-4 24 h-14z" fill="${on ? '#ffd27a' : '#7a5a3a'}" ${ink} class="${on ? 'hs-lamp on' : 'hs-lamp'}"/>
+  <path d="M${x - 14} ${y + 22} h28 l-4 -6 h-20z" fill="${C.brass}" ${ink}/>`;
 
 // A string of marigolds across the top of a room, one cluster for each marigold won there.
 function garland(b, n) {
   if (!n) return '';
-  const x0 = b.x + 10, x1 = b.x + b.w - 10, sag = 26, count = n * 5;
-  let out = `<path class="hs-string" d="M${x0} ${b.y + 6} Q${(x0 + x1) / 2} ${b.y + 6 + sag * 2} ${x1} ${b.y + 6}"/>`;
+  const x0 = b.x + 8, x1 = b.x + b.w - 8, y0 = b.y + 52, sag = 24, count = n * 4;
+  let out = `<path d="M${x0} ${y0} Q${(x0 + x1) / 2} ${y0 + sag * 2} ${x1} ${y0}" fill="none" stroke="${C.peacock}" stroke-width="2"/>`;
   for (let k = 0; k <= count; k++) {
-    const t = k / count, x = x0 + (x1 - x0) * t, y = b.y + 6 + sag * 2 * 2 * t * (1 - t);
-    out += `<circle class="hs-flower ${k % 2 ? 'b' : ''}" cx="${x}" cy="${y}" r="6"/>`;
+    const t = k / count, x = x0 + (x1 - x0) * t, y = y0 + sag * 2 * 2 * t * (1 - t);
+    out += `<circle cx="${x}" cy="${y}" r="6.5" fill="${k % 2 ? C.marigold : '#f08a1c'}" stroke="#b5530a" stroke-width="1.4"/>`;
   }
   return out;
 }
 
-const win = (x, y, w, h) => `<path class="hs-arch-win" d="M${x} ${y + h} v${-(h - w / 2)} a${w / 2} ${w / 2} 0 0 1 ${w} 0 v${h - w / 2}z"/>
-  <path class="hs-win-bar" d="M${x + w / 2} ${y + 6} V${y + h} M${x} ${y + h * 0.6} h${w}"/>`;
+const wall = (b, fill, floor) => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${fill}" ${ink}/>
+  <rect x="${b.x}" y="${b.y + b.h - 34}" width="${b.w}" height="34" fill="${floor}" ${ink}/>`;
+const stamp = (x, y, c, r = 0) => `<g transform="rotate(${r} ${x + 11} ${y + 13})"><rect x="${x}" y="${y}" width="22" height="26" fill="#fff8ea" stroke="${C.ink}" stroke-width="1.4" stroke-dasharray="2 2"/>
+  <rect x="${x + 4}" y="${y + 4}" width="14" height="14" fill="${c}"/><path d="M${x + 4} ${y + 22} h14" stroke="${C.ink}" stroke-width="1.2"/></g>`;
+const seal = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#a61e1e" ${ink}/><circle cx="${x}" cy="${y}" r="3" fill="none" stroke="#e86a5a" stroke-width="1.4"/>`;
+const kite = (x, y, c, r) => `<g transform="rotate(${r} ${x} ${y})"><path d="M${x} ${y - 18} l14 18 l-14 18 l-14 -18z" fill="${c}" ${ink}/>
+  <path d="M${x} ${y - 18} V${y + 18} M${x - 14} ${y} H${x + 14}" stroke="${C.cream}" stroke-width="1.4"/>
+  <path d="M${x} ${y + 18} q-6 14 4 24 q8 10 0 22" fill="none" stroke="${C.ink}" stroke-width="1.4"/></g>`;
 
-function photoRoom(b) {
-  const frame = (x, y, w, h, hue) => `<rect class="hs-frame" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/>
-    <rect x="${x + 5}" y="${y + 5}" width="${w - 10}" height="${h - 10}" fill="${hue}"/>
-    <path d="M${x + 5} ${y + h - 5} l${w * 0.3} ${-h * 0.4} l${w * 0.2} ${h * 0.2} l${w * 0.2} ${-h * 0.25} l${w * 0.3 - 10} ${h * 0.45 - 5}z" fill="#00000030"/>`;
-  return `${frame(b.x + 150, b.y + 54, 70, 54, '#8fb3e6')}${frame(b.x + 236, b.y + 46, 56, 70, '#f2a46b')}${frame(b.x + 306, b.y + 60, 52, 44, '#9bc7a1')}
-    <rect class="hs-seat" x="${b.x + 160}" y="${b.y + b.h - 62}" width="190" height="46" rx="10"/>
-    <rect class="hs-bolster" x="${b.x + 160}" y="${b.y + b.h - 78}" width="40" height="24" rx="12"/><rect class="hs-bolster" x="${b.x + 310}" y="${b.y + b.h - 78}" width="40" height="24" rx="12"/>`;
+// 1. Udaipur miniature-painting parlour: a pichwai of a cow among lotuses, framed miniatures, stamps, a gaddi.
+function parlour(b) {
+  const px = b.x + 60, py = b.y + 66, pw = 140, ph = 104;
+  const lotus = (x, y) => `<path d="M${x} ${y} q-8 -10 0 -18 q8 8 0 18z M${x} ${y} q-14 -4 -14 -14 q12 0 14 14z M${x} ${y} q14 -4 14 -14 q-12 0 -14 14z" fill="#f4a7b9" stroke="#8a2c4a" stroke-width="1.2"/>`;
+  return `${wall(b, '#e9c48d', C.sandalDk)}
+    <rect x="${px - 6}" y="${py - 6}" width="${pw + 12}" height="${ph + 12}" fill="${C.gold}" ${ink}/>
+    <rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="${C.indigoDk}" ${ink}/>
+    <path d="M${px} ${py + ph - 22} h${pw} v22 h${-pw}z" fill="#1f5f8a"/>
+    ${[18, 46, 96, 124].map((dx, k) => lotus(px + dx, py + ph - 8 - (k % 2) * 6)).join('')}
+    <path d="M${px + 44} ${py + 46} q4 -16 26 -16 h26 q12 0 14 10 l10 -2 q6 4 0 10 l-8 0 q-2 8 -10 10 v18 h-6 v-16 h-26 v16 h-6 v-18 q-14 -2 -20 -12z" fill="#f6efe2" ${ink}/>
+    <circle cx="${px + 100}" cy="${py + 40}" r="2" fill="${C.ink}"/>
+    <path d="M${px + 96} ${py + 30} l-4 -8 M${px + 108} ${py + 30} l4 -8" stroke="${C.ink}" stroke-width="2"/>
+    ${[[b.x + 18, b.y + 70, 30, 40, '#c1543a'], [b.x + 214, b.y + 64, 26, 34, '#1f7a6d'], [b.x + 214, b.y + 108, 26, 30, '#2b3f8c']].map(([x, y, w, h, c]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C.gold}" ${ink}/><rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" fill="${c}"/><circle cx="${x + w / 2}" cy="${y + h / 2}" r="${w / 6}" fill="${C.cream}"/>`).join('')}
+    ${stamp(b.x + 22, b.y + 124, C.terra, -8)}${stamp(b.x + 48, b.y + 132, C.peacock, 6)}
+    <rect x="${b.x + 116}" y="${b.y + b.h - 70}" width="122" height="38" rx="8" fill="${C.terra}" ${ink}/>
+    <path d="M${b.x + 122} ${b.y + b.h - 52} h110" stroke="${C.marigold}" stroke-width="3" stroke-dasharray="6 6"/>
+    <rect x="${b.x + 112}" y="${b.y + b.h - 84}" width="30" height="20" rx="10" fill="${C.marigold}" ${ink}/><rect x="${b.x + 212}" y="${b.y + b.h - 84}" width="30" height="20" rx="10" fill="${C.marigold}" ${ink}/>`;
 }
-function cardRoom(b) {
-  const cx = b.x + b.w * 0.62, ty = b.y + b.h - 70;
-  return `${win(b.x + b.w - 92, b.y + 40, 54, 92)}
-    <rect class="hs-table" x="${cx - 90}" y="${ty}" width="180" height="14" rx="4"/>
-    <path class="hs-table" d="M${cx - 76} ${ty + 14} v40 h10 v-40z M${cx + 66} ${ty + 14} v40 h10 v-40z"/>
-    ${[-2, -1, 0, 1, 2].map((k) => `<rect class="hs-card ${k % 2 ? 'b' : ''}" x="${cx - 14 + k * 26}" y="${ty - 40}" width="28" height="38" rx="4" transform="rotate(${k * 9} ${cx + k * 26} ${ty})"/>`).join('')}`;
+
+// 2. Courtyard: a wooden jhoola on chains and a small fountain, peacock-green arches behind.
+function courtyard(b) {
+  const cx = b.x + b.w / 2;
+  return `${wall(b, '#efdcb4', '#d8c3a0')}
+    ${[0, 1, 2].map((k) => `<path d="M${b.x + 18 + k * 76} ${b.y + 150} v-60 a34 34 0 0 1 68 0 v60z" fill="${C.peacock}" opacity=".85" ${ink}/>`).join('')}
+    <path d="M${b.x} ${b.y + b.h - 34} h${b.w}" stroke="${C.ink}" stroke-width="2"/>
+    ${[0, 1, 2, 3, 4, 5].map((k) => `<path d="M${b.x + k * 44} ${b.y + b.h - 34} l22 34" stroke="#b8a07c" stroke-width="1.6"/>`).join('')}
+    <path d="M${b.x + 34} ${b.y + 4} V${b.y + 150} M${b.x + 104} ${b.y + 4} V${b.y + 150}" stroke="${C.brass}" stroke-width="3" stroke-dasharray="5 3"/>
+    <rect x="${b.x + 24}" y="${b.y + 150}" width="92" height="14" rx="4" fill="${C.teak}" ${ink}/>
+    <rect x="${b.x + 28}" y="${b.y + 164}" width="84" height="6" fill="${C.marigold}" ${ink}/>
+    <ellipse cx="${cx + 56}" cy="${b.y + b.h - 44}" rx="54" ry="14" fill="${C.sandal}" ${ink}/>
+    <ellipse cx="${cx + 56}" cy="${b.y + b.h - 48}" rx="42" ry="8" fill="#7cc6d6"/>
+    <rect x="${cx + 50}" y="${b.y + b.h - 92}" width="12" height="44" fill="${C.sandalDk}" ${ink}/>
+    <path d="M${cx + 56} ${b.y + b.h - 94} q-22 -18 -36 24 M${cx + 56} ${b.y + b.h - 94} q22 -18 36 24 M${cx + 56} ${b.y + b.h - 94} v-14" fill="none" stroke="#7cc6d6" stroke-width="3"/>
+    <path d="M${b.x + 22} ${b.y + b.h - 34} v-26 h22 v26z" fill="${C.terra}" ${ink}/><path d="M${b.x + 33} ${b.y + b.h - 60} q-10 -16 0 -26 q10 10 0 26" fill="${C.peacock}"/>`;
 }
-function basketRoom(b) {
-  const shelf = (y) => `<rect class="hs-table" x="${b.x + 230}" y="${y}" width="220" height="9" rx="3"/>`;
-  const jar = (x, y, c) => `<path d="M${x} ${y} h22 v-6 h-4 v-6 h-14 v6 h-4z" fill="${c}" transform="translate(0 0)"/><rect x="${x}" y="${y}" width="22" height="0"/>`;
-  const basket = (x, w, c) => `<path class="hs-basket" style="--c:${c}" d="M${x} ${b.y + b.h - 54} h${w} l-10 38 h${-(w - 20)}z"/>
-    <path class="hs-weave" d="M${x + 6} ${b.y + b.h - 42} h${w - 12} M${x + 9} ${b.y + b.h - 30} h${w - 18}"/>
-    <path class="hs-handle" d="M${x + 8} ${b.y + b.h - 54} q${w / 2 - 8} -40 ${w - 16} 0"/>`;
-  return `${win(b.x + 40, b.y + 40, 60, 100)}${shelf(b.y + 74)}${shelf(b.y + 126)}
-    ${[0, 1, 2, 3, 4, 5].map((k) => jar(b.x + 242 + k * 34, b.y + 74, ['#c1543a', '#f7c744', '#3c8c5a', '#2b45a6', '#e98a3a', '#7d4fa3'][k])).join('')}
-    ${[0, 1, 2, 3, 4].map((k) => jar(b.x + 252 + k * 38, b.y + 126, ['#f7c744', '#7d4fa3', '#c1543a', '#3c8c5a', '#e98a3a'][k])).join('')}
-    ${basket(b.x + 150, 90, '#d9a45b')}${basket(b.x + 262, 104, '#c88a47')}${basket(b.x + 386, 86, '#e0b36e')}`;
+
+// 3. Bengal room: red-oxide floor with alpona, green shutters, and memory cards laid out on a mat.
+function bengalRoom(b) {
+  const fy = b.y + b.h - 34, cx = b.x + b.w / 2 + 20;
+  let petals = '';
+  for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; petals += `<ellipse cx="${cx + Math.cos(a) * 30}" cy="${fy + 17 + Math.sin(a) * 8}" rx="9" ry="3.5" fill="none" stroke="#fdf6ea" stroke-width="1.6" transform="rotate(${(a * 180) / Math.PI} ${cx + Math.cos(a) * 30} ${fy + 17 + Math.sin(a) * 8})"/>`; }
+  return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="#f4ecdc" ${ink}/>
+    <rect x="${b.x}" y="${fy}" width="${b.w}" height="34" fill="#9e3a26" ${ink}/>
+    <ellipse cx="${cx}" cy="${fy + 17}" rx="44" ry="12" fill="none" stroke="#fdf6ea" stroke-width="2"/>${petals}
+    <circle cx="${cx}" cy="${fy + 17}" r="4" fill="#fdf6ea"/>
+    <rect x="${b.x + 150}" y="${b.y + 58}" width="78" height="96" fill="#2f7d4f" ${ink}/>
+    <path d="M${b.x + 189} ${b.y + 58} V${b.y + 154}" stroke="${C.ink}" stroke-width="2.4"/>
+    ${Array.from({ length: 9 }, (_, k) => `<path d="M${b.x + 154} ${b.y + 66 + k * 10} h31 M${b.x + 193} ${b.y + 66 + k * 10} h31" stroke="#1f5a37" stroke-width="2"/>`).join('')}
+    <path d="M${b.x + 144} ${b.y + 54} h90" stroke="${C.sandalDk}" stroke-width="6"/>
+    <rect x="${b.x + 60}" y="${fy - 30}" width="120" height="26" rx="4" fill="#e8c46a" ${ink}/>
+    ${[0, 1, 2, 3].map((k) => `<rect x="${b.x + 66 + k * 28}" y="${fy - 46}" width="22" height="30" rx="3" fill="${k % 2 ? '#fdf6ea' : C.indigo}" ${ink} transform="rotate(${(k - 1.5) * 6} ${b.x + 77 + k * 28} ${fy - 31})"/>`).join('')}
+    <path d="M${b.x + 20} ${b.y + 64} v70" stroke="${C.ink}" stroke-width="2"/><circle cx="${b.x + 20}" cy="${b.y + 60}" r="12" fill="${C.cream}" ${ink}/>`;
 }
-function puzzleRoom(b) {
-  const cx = b.x + b.w / 2 + 50, ty = b.y + b.h - 64;
-  let grid = '';
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) if (!(r === 1 && c === 2)) grid += `<rect x="${cx - 52 + c * 26}" y="${ty - 66 + r * 20}" width="25" height="19" fill="${['#8fb3e6', '#f2a46b', '#9bc7a1', '#f7c744'][(r + c) % 4]}"/>`;
-  return `<rect class="hs-sky" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h - 16}"/>
-    <circle class="hs-sun" cx="${b.x + b.w - 80}" cy="${b.y + 66}" r="22"/>
-    <rect class="hs-frame" x="${cx - 58}" y="${ty - 72}" width="116" height="72" rx="3" transform="rotate(-6 ${cx} ${ty - 36})"/>
-    <g transform="rotate(-6 ${cx} ${ty - 36})">${grid}</g>
-    <path class="hs-piece" d="M${b.x + b.w - 120} ${ty + 30} h20 a6 6 0 1 1 8 0 h6 v18 h-34z"/>
-    <path class="hs-table" d="M${cx - 30} ${ty} h60 l8 48 h-10 l-6 -36 h-44 l-6 36 h-10z"/>`;
+
+// 4. Kitchen: brass plates and lotas on a shelf, clay pots on the floor, a clay chulha with a small fire.
+function kitchen(b) {
+  const fy = b.y + b.h - 34;
+  const pot = (x, y, r, c) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.86}" fill="${c}" ${ink}/><rect x="${x - r * 0.45}" y="${y - r - 4}" width="${r * 0.9}" height="8" rx="3" fill="${c}" ${ink}/>`;
+  return `${wall(b, '#efc49a', '#b77a4e')}
+    <rect x="${b.x + 16}" y="${b.y + 96}" width="${b.w - 32}" height="10" fill="${C.teak}" ${ink}/>
+    ${[0, 1, 2, 3].map((k) => `<circle cx="${b.x + 44 + k * 52}" cy="${b.y + 76}" r="19" fill="${C.brass}" ${ink}/><circle cx="${b.x + 44 + k * 52}" cy="${b.y + 76}" r="11" fill="none" stroke="#a87a14" stroke-width="2"/>`).join('')}
+    <rect x="${b.x + 16}" y="${b.y + 150}" width="${b.w - 32}" height="10" fill="${C.teak}" ${ink}/>
+    ${[0, 1, 2, 3, 4].map((k) => `<path d="M${b.x + 34 + k * 42} ${b.y + 150} q-12 -4 -10 -18 q2 -10 10 -12 v-8 h8 v8 q8 2 10 12 q2 14 -10 18z" fill="${k % 2 ? C.brass : '#c9822e'}" ${ink}/>`).join('')}
+    ${pot(b.x + 140, fy - 18, 22, '#a65a32')}${pot(b.x + 186, fy - 16, 18, '#8f4a2a')}${pot(b.x + 162, fy - 50, 15, '#b8693c')}
+    <path d="M${b.x + 30} ${fy} v-34 q34 -12 68 0 v34z" fill="#a85e3a" ${ink}/>
+    <path d="M${b.x + 52} ${fy - 4} q12 -26 24 0z" fill="#3b2416"/>
+    <path d="M${b.x + 56} ${fy - 6} q8 -26 16 0 q-8 -10 -16 0z" fill="#f08a1c"/>
+    <ellipse cx="${b.x + 64}" cy="${fy - 40}" rx="26" ry="8" fill="${C.brass}" ${ink}/>`;
+}
+
+// 5. Rooftop terrace: open to the sky, marigold garlands, a low parapet and a kite string.
+function terrace(b) {
+  const fy = b.y + b.h - 34;
+  let swags = '';
+  for (let s = 0; s < 2; s++) {
+    const y0 = b.y + 24 + s * 40, x0 = b.x + 4, x1 = b.x + b.w - 4;
+    for (let k = 0; k <= 14; k++) { const t = k / 14; swags += `<circle cx="${x0 + (x1 - x0) * t}" cy="${y0 + 52 * t * (1 - t) * (s ? 1.4 : 1)}" r="6" fill="${k % 2 ? C.marigold : '#f08a1c'}" stroke="#b5530a" stroke-width="1.3"/>`; }
+  }
+  return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="url(#hsSky)" class="hs-sky" ${ink}/>
+    <circle cx="${b.x + b.w - 50}" cy="${b.y + 120}" r="20" fill="${C.marigold}" class="hs-sun"/>
+    ${swags}
+    <rect x="${b.x}" y="${fy - 44}" width="${b.w}" height="44" fill="${C.sandal}" ${ink}/>
+    ${[0, 1, 2, 3, 4].map((k) => `<path d="M${b.x + 14 + k * 48} ${fy - 6} v-24 a12 12 0 0 1 24 0 v24z" fill="${C.cream}" ${ink}/>`).join('')}
+    <rect x="${b.x}" y="${fy}" width="${b.w}" height="34" fill="#d8b68a" ${ink}/>
+    <path d="M${b.x + 30} ${fy - 44} L${b.x + 62} ${b.y - 112}" stroke="${C.ink}" stroke-width="1.2"/>
+    <ellipse cx="${b.x + 30}" cy="${fy - 48}" rx="12" ry="6" fill="${C.teak}" ${ink}/>`;
+}
+
+// 6. Library nook: a low desk with rolled maps, a letter with a wax seal, a passport; a map on the wall.
+function library(b) {
+  const fy = b.y + b.h - 34;
+  return `${wall(b, '#e3c79c', C.sandalDk)}
+    <rect x="${b.x + 30}" y="${b.y + 60}" width="70" height="110" fill="${C.teak}" ${ink}/>
+    ${[0, 1, 2].map((r) => `<rect x="${b.x + 34}" y="${b.y + 94 + r * 26}" width="62" height="5" fill="${C.teakDk}"/>` + [0, 1, 2].map((k) => `<circle cx="${b.x + 46 + k * 18}" cy="${b.y + 86 + r * 26}" r="7" fill="${['#f6efe2', '#e8c46a', '#c9a27a'][(k + r) % 3]}" ${ink}/>`).join('')).join('')}
+    <rect x="${b.x + 124}" y="${b.y + 62}" width="104" height="72" fill="#f3e2b8" ${ink}/>
+    <path d="M${b.x + 136} ${b.y + 120} q14 -30 30 -20 q14 10 26 -16 q10 -8 24 4" fill="none" stroke="${C.indigo}" stroke-width="2.4"/>
+    <path d="M${b.x + 140} ${b.y + 76} h20 M${b.x + 188} ${b.y + 124} h28" stroke="${C.terra}" stroke-width="2" stroke-dasharray="3 3"/>
+    <circle cx="${b.x + 172}" cy="${b.y + 96}" r="4" fill="${C.terra}"/>
+    <rect x="${b.x + 98}" y="${fy - 40}" width="140" height="12" rx="3" fill="${C.teak}" ${ink}/>
+    <path d="M${b.x + 108} ${fy - 28} v28 h10 v-28z M${b.x + 218} ${fy - 28} v28 h10 v-28z" fill="${C.teakDk}" ${ink}/>
+    <rect x="${b.x + 106}" y="${fy - 54}" width="58" height="12" rx="6" fill="#f3e2b8" ${ink}/><rect x="${b.x + 112}" y="${fy - 64}" width="50" height="11" rx="5.5" fill="#e8c46a" ${ink}/>
+    <rect x="${b.x + 170}" y="${fy - 52}" width="30" height="20" fill="#fdf6ea" ${ink} transform="rotate(-6 ${b.x + 185} ${fy - 42})"/>${seal(b.x + 186, fy - 42)}
+    <rect x="${b.x + 206}" y="${fy - 56}" width="22" height="16" rx="2" fill="${C.indigoDk}" ${ink}/><circle cx="${b.x + 217}" cy="${fy - 48}" r="4" fill="none" stroke="${C.brass}" stroke-width="1.6"/>
+    ${stamp(b.x + 200, b.y + 146, C.indigo, 8)}`;
 }
 
 // ---------- playing ----------
