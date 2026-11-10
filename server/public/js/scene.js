@@ -345,86 +345,24 @@ function kolkataGate() {
 }
 
 // ---------- layers ----------
-// The daylight sky (10 Nov 2026, Jatin's brief): a rich blue that fades into a soft mist at the horizon, a
-// gentle sun glow, three layers of paper clouds drifting left to right near the top, flocks of birds crossing
-// the middle of the sky below the clouds, and thin breeze lines and specks sweeping across. Night mode hides
-// this whole layer (night.css) and the stars take over. Every moving part sits at its own resting place when
-// "reduce motion" is set, and phones get fewer of them (style.css, "daylight sky"). Layered green hills sit on
-// the horizon behind the street's skyline and buildings, so they show in the gaps between the rooftops.
-const SKY_SPAN = [-420, 2020]; // clouds, birds and breeze travel this far, from off the left edge to off the right
-
-// a cut-paper cloud: the same puffs twice, a blue-grey one a little lower for the shaded underside
-function cloud(w, top, shade) {
-  const h = w * 0.3, puffs = [[-0.3, 0.32], [-0.05, 0.42], [0.22, 0.34], [0.4, 0.22]];
-  const shape = (fill) => `<ellipse cx="0" cy="${-h * 0.18}" rx="${w / 2}" ry="${h * 0.42}" fill="${fill}"/>
-    ${puffs.map(([x, rr]) => `<circle cx="${x * w}" cy="${-h * 0.45}" r="${rr * w * 0.62}" fill="${fill}"/>`).join('')}`;
-  return `<g transform="translate(${w * 0.025},${h * 0.2})">${shape(shade)}</g>${shape(top)}`;
-}
-
-// something that crosses the sky: placed at x, moving at `dur` seconds a crossing, starting where it rests
-function crossing(x, dur, inner, cls, dir = 1) {
-  const [a, b] = SKY_SPAN, frac = dir > 0 ? (x - a) / (b - a) : (b - x) / (b - a);
-  return `<g class="ds-cross ${cls}" style="--a:${(dir > 0 ? a : b) - x}px;--b:${(dir > 0 ? b : a) - x}px;animation-duration:${dur}s;animation-delay:${(-frac * dur).toFixed(1)}s">
-    <g transform="translate(${x},0)">${inner}</g></g>`;
-}
-
-// a bird seen from below: two curved wings, flapping
-const bird = (x, y, s, d) => `<g transform="translate(${x},${y}) scale(${s * 1.5})"><path class="ds-wing" style="--d:${d}s"
-  d="M-13,-1 Q-7,-9 0,0 Q7,-9 13,-1 Q7,-4 0,3 Q-7,-4 -13,-1 Z" fill="#2c3550"/></g>`;
-
 function skyLayer() {
-  const clouds = [
-    // far: small, pale, slow
-    ...[[120, 4, 96], [520, -18, 80], [880, 14, 104], [1260, -10, 88], [1650, 8, 96]]
-      .map(([x, y, w]) => crossing(x, 260, `<g transform="translate(0,${y})">${cloud(w, '#eef6fd', '#c9def3')}</g>`, 'ds-far')),
-    // high up, only seen on tall screens (phones held upright), where the sky above the rooftops is deep
-    ...[[180, -250, 150], [760, -170, 130], [1300, -300, 170], [1000, -400, 120]]
-      .map(([x, y, w]) => crossing(x, 200, `<g transform="translate(0,${y})">${cloud(w, '#f8fbff', '#cfe1f3')}</g>`, 'ds-high')),
-    // middle
-    ...[[300, 52, 150], [800, 70, 132], [1420, 44, 156]]
-      .map(([x, y, w]) => crossing(x, 170, `<g transform="translate(0,${y})">${cloud(w, '#f8fbff', '#cfe1f3')}</g>`, 'ds-mid')),
-    // near: big, bright, quickest
-    ...[[40, 104, 196], [1080, 118, 176]]
-      .map(([x, y, w]) => crossing(x, 110, `<g transform="translate(0,${y})">${cloud(w, '#ffffff', '#d4e4f2')}</g>`, 'ds-near')),
-  ].join('');
-  const flocks = [
-    [200, 156, 46, 1, [[0, 0, 1], [-38, -14, 0.85], [-44, 20, 0.8], [-80, 4, 0.7]]],
-    [1180, 176, 58, 1, [[0, 0, 0.9], [-34, 18, 0.75], [-60, -8, 0.7]]],
-    [760, 142, 70, -1, [[0, 0, 0.7], [28, 13, 0.6]]],
-  ].map(([x, y, dur, dir, list], f) => crossing(x, dur,
-    `<g class="ds-glide" style="--d:${-f * 1.7}s"><g transform="translate(0,${y}) scale(${dir},1)">${list.map(([bx, by, s], i) => bird(bx, by, s, -(i * 0.13 + f * 0.31))).join('')}</g></g>`,
-    'ds-flock', dir)).join('');
-  // the breeze: long thin strokes that draw on, slide and fade, with a few specks riding along
-  const breeze = [[240, 70, 260, 0], [700, 150, 320, 2.6], [1120, 30, 240, 5.1], [1460, 170, 280, 1.4], [460, 196, 220, 3.8], [980, 100, 300, 6.4]]
-    .map(([x, y, len, d], i) => `<g transform="translate(${x},${y})"><g class="ds-breeze${i > 3 ? ' ds-extra' : ''}" style="--d:${-d}s">
-      <path d="M${-len / 2},0 C${-len / 4},-10 ${-len / 10},10 ${len / 8},2 S${len * 0.38},-12 ${len / 2},-4" pathLength="100"/>
-      <circle cx="${len * 0.52}" cy="-6" r="2.4"/><circle cx="${len * 0.3}" cy="10" r="1.8"/></g></g>`).join('');
-  return svg(`<defs><linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="-420" x2="0" y2="340">
-      <stop offset="0" stop-color="#1b56b4"/><stop offset=".42" stop-color="#2f78cf"/><stop offset=".64" stop-color="#4d97de"/>
-      <stop offset=".8" stop-color="#8ac2ec"/><stop offset=".92" stop-color="#cfe6f5"/><stop offset="1" stop-color="#edf5f3"/></linearGradient>
-      <linearGradient id="sky-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6fbfb" stop-opacity="0"/><stop offset=".6" stop-color="#f6fbfb" stop-opacity=".75"/><stop offset="1" stop-color="#f6fbfb" stop-opacity=".9"/></linearGradient>
-      <radialGradient id="sun"><stop offset="0" stop-color="#fffdf2"/><stop offset=".18" stop-color="#fff6cf" stop-opacity=".95"/><stop offset=".5" stop-color="#ffefb8" stop-opacity=".35"/><stop offset="1" stop-color="#ffefb8" stop-opacity="0"/></radialGradient></defs>
-    ${r(-200, -900, 2000, 2000, 'url(#sky)')}
-    <circle cx="1300" cy="150" r="300" fill="url(#sun)" class="ds-sunglow"/><circle cx="1300" cy="150" r="44" fill="#fffbe8"/>
-    <path class="ds-hill" d="M-200,226 Q0,150 220,196 T640,172 T1080,194 T1480,160 T1900,196 V700 H-200 Z" fill="#a9d39a"/>
-    ${r(-200, 110, 2000, 540, 'url(#sky-mist)')}
-    <g class="ds-hills">
-      <path d="M-200,262 Q80,200 340,236 T840,222 T1320,238 T1900,214 V700 H-200 Z" fill="#7cbd68"/>
-      <path d="M-200,300 Q140,252 420,282 T980,268 T1500,286 T1900,266 V700 H-200 Z" fill="#5aa452"/>
-      <path d="M-200,340 Q240,300 560,322 T1180,312 T1900,310 V700 H-200 Z" fill="#3f8a45"/>
-    </g>
-    <g class="ds-clouds">${clouds}</g>${flocks}<g class="ds-wind" fill="#ffffff" stroke="#ffffff">${breeze}</g>
-    ${kites()}`, 'layer-svg');
-}
-
-// the street's kites stay, in front of the sky
-function kites() {
-  return [[300, 150, '#e0503c', '#f2b33d', 0], [1250, 110, '#2f5fb8', '#f7e9d4', 1.2], [880, 60, '#3c8c5a', '#f2b33d', 2.1]]
+  const clouds = [[180, 120, 1.1, 0], [620, 70, 0.8, -12], [1050, 140, 1.2, -25], [1420, 80, 0.9, -40]]
+    .map(([x, y, s, d]) => `<g class="cloud" style="animation-delay:${d}s"><g transform="translate(${x},${y}) scale(${s})">
+      <ellipse cx="0" cy="0" rx="70" ry="22" fill="#fff6f0"/><circle cx="-25" cy="-12" r="24" fill="#fff6f0"/><circle cx="12" cy="-20" r="30" fill="#fff6f0"/><circle cx="42" cy="-6" r="20" fill="#fff6f0"/></g></g>`).join('');
+  const kites = [[300, 150, '#e0503c', '#f2b33d', 0], [1250, 110, '#2f5fb8', '#f7e9d4', 1.2], [880, 60, '#3c8c5a', '#f2b33d', 2.1]]
     .map(([x, y, a, b, d]) => `<g class="kite" style="--d:${d}s;transform-origin:${x}px ${y}px">
       <path d="M${x},${y - 22} L${x + 17},${y} L${x},${y + 24} L${x - 17},${y} Z" fill="${a}" stroke="${INK}" stroke-width="1.5"/>
       <path d="M${x},${y - 22} L${x + 17},${y} L${x},${y} Z" fill="${b}"/>
       <path d="M${x},${y + 24} q8,14 -4,26 q-10,12 2,24" stroke="${INK}" stroke-width="1" fill="none"/>
       <path d="M${x},${y + 24} Q${x + 60},${y + 200} ${x + 120},${y + 520}" stroke="${INK}" stroke-opacity=".3" stroke-width=".8" fill="none"/></g>`).join('');
+  const birds = [[700, 160], [740, 175], [770, 150], [1180, 200], [1210, 212]]
+    .map(([x, y], i) => `<path class="bird" style="--d:${i * 0.17}s" d="M${x - 9},${y} q5,-6 9,0 q4,-6 9,0" stroke="${INK}" stroke-width="2" fill="none"/>`).join('');
+  return svg(`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7c9c0"/><stop offset=".55" stop-color="#fbdcd0"/><stop offset="1" stop-color="#fde9dc"/></linearGradient>
+      <radialGradient id="sun"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#ffd98a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
+    ${r(-200, -200, 2000, 1300, 'url(#sky)')}
+    <circle cx="1300" cy="150" r="140" fill="url(#sun)"/><circle cx="1300" cy="150" r="46" fill="#fff0c2"/>
+    ${clouds}${kites}${birds}`, 'layer-svg');
 }
 
 function skylineLayer() {

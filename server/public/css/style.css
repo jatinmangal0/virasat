@@ -97,7 +97,7 @@ a { color: inherit; }
 /* ---------- street (3D) ---------- */
 .street {
   position: relative; height: calc(100svh - var(--bar) - var(--top)); min-height: 480px; max-height: 1000px;
-  overflow: hidden; overflow: clip; background: #1b56b4; user-select: none; -webkit-user-select: none; touch-action: pan-y;
+  overflow: hidden; overflow: clip; background: #f7c9c0; user-select: none; -webkit-user-select: none; touch-action: pan-y;
 }
 .stage { position: absolute; bottom: 0; left: 0; will-change: transform; pointer-events: none; }
 .rig { position: absolute; inset: 0; perspective: 1400px; pointer-events: none; }
@@ -182,7 +182,12 @@ a { color: inherit; }
 /* scene animations */
 .cloud { animation: drift 60s linear infinite; }
 @keyframes drift { from { transform: translateX(-120px); } 50% { transform: translateX(160px); } to { transform: translateX(-120px); } }
-/* daylight sky (scene.js skyLayer): clouds, birds and breeze cross left to right; night mode hides and pauses it */
+/* daylight sky behind the city letter (day-sky.js): clouds, birds and breeze cross left to right; night mode hides it,
+   and nothing moves while it can't be seen */
+.ds-city { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; transition: opacity var(--nt-fade, 1.2s) ease; contain: strict; }
+.ds-city svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+body.is-night .ds-city { opacity: 0; }
+.ds-rest * { animation-play-state: paused !important; }
 .ds-cross { animation: dsCross linear infinite; }
 @keyframes dsCross { from { transform: translateX(var(--a)); } to { transform: translateX(var(--b)); } }
 .ds-glide { animation: dsGlide 7s ease-in-out infinite alternate; animation-delay: var(--d); }
@@ -194,9 +199,7 @@ a { color: inherit; }
 .ds-breeze path { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-dasharray: 46 154; animation: dsDraw 9s linear infinite; animation-delay: var(--d); }
 @keyframes dsDraw { from { stroke-dashoffset: 46; } to { stroke-dashoffset: -100; } }
 .ds-breeze circle { stroke: none; opacity: .8; }
-.street.night .layer-sky * { animation-play-state: paused; }
 @media (max-width: 720px) { .ds-far:nth-child(2n), .ds-extra { display: none; } }
-@media (min-aspect-ratio: 1/1) { .ds-high { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .ds-cross, .ds-glide, .ds-wing, .ds-breeze, .ds-breeze path { animation: none !important; }
   .ds-breeze { opacity: .45; }
