@@ -6,6 +6,7 @@ import { makePool } from '../server/lib/db.js';
 import { toWebHandler } from '../server/lib/web-handler.js';
 import { makeSmsSender, makeGoogleVerifier } from '../server/lib/providers.js';
 import { cloudinaryFromEnv } from '../server/lib/cloudinary.js';
+import { googlePlacesFromEnv } from '../server/lib/google-places.js';
 
 const env = (k) => process.env[k] || '';
 const googleClientId = env('GOOGLE_CLIENT_ID');
@@ -23,6 +24,8 @@ const handle = createApi({
   // comma-separated emails that are always admins when they sign in with Google (also the admin_emails table)
   adminEmails: env('ADMIN_EMAILS'),
   cloudinary: cloudinaryFromEnv(env),
+  // GOOGLE_PLACES_KEY: Google ratings on the Food page's shop boards; without it they don't show
+  googlePlaces: googlePlacesFromEnv(env),
 });
 
 const web = toWebHandler(handle, {

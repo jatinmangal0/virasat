@@ -31,7 +31,29 @@ export function moreOf(details, style) {
   return out;
 }
 
-export default function places(r, { db }) {
+// food shops (Explore > Food) are the places in the culinary group, same test as the page uses
+export const isFoodPlace = (p) => /culinary|foodways|food/i.test(`${p.category || ''} ${p.subcategory || ''}`);
+
+export default function places(r, { db, googlePlaces }) {
+  // Google rating and number of ratings for each food shop, live from Google (see server/lib/google-places.js).
+  // Without a GOOGLE_PLACES_KEY: { on: false }. A shop Google can't find, or a failed call, just has no rating.
+  r.get('/api/cities/:id/ratings', { cache: 600 }, async ({ params }) => {
+    if (!googlePlaces) return json(200, { on: false, ratings: {} });
+    const rows = (await db.query(`SELECT p.id, p.name, p.category, p.subcategory, p.latitude, p.longitude, p.google_place_id, c.name AS city
+      FROM heritage_places p JOIN cities c ON c.id = p.city_id
+      WHERE p.city_id = $1 AND c.published AND p.status = 'verified' AND NOT p.hidden`, [params.id])).rows.filter(isFoodPlace);
+    const ratings = {};
+    await Promise.all(rows.slice(0, 40).map(async (p) => {
+      try {
+        const g = await googlePlaces.lookup({ placeId: p.google_place_id, name: p.name, city: p.city, lat: p.latitude, lng: p.longitude });
+        if (!g) return;
+        if (g.placeId !== p.google_place_id) await db.query('UPDATE heritage_places SET google_place_id = $1 WHERE id = $2', [g.placeId, p.id]);
+        if (g.rating != null) ratings[p.id] = { rating: g.rating, count: g.count, url: g.url };
+      } catch (e) { console.error('google rating', p.id, e.message); }
+    }));
+    return json(200, { on: true, ratings });
+  });
+
   r.get('/api/cities/:id/places', { cache: 60 }, async ({ params }) => {
     const rows = (await db.query(`SELECT p.id, p.name, p.native_name, p.category, p.subcategory, p.description,
         p.latitude, p.longitude, p.year, p.image_url, p.image_license, p.source_url,

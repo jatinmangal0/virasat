@@ -1719,6 +1719,206 @@ body.is-night .ex-tip { background: var(--cream); color: var(--ink); }
   .explore .gm-back { white-space: nowrap; }
 }
 
+/* ---------- Explore > Food (9 Nov): bazaar, rasoi, thali ----------
+   A panel like Flashcards and Games, filled edge to edge by three scenes side by side; the row slides to the
+   open one. Paper-cut look: flat colours with a hard, short shadow under each layer. Night swaps the sky,
+   walls and floor for dusk colours and lights the lamps. */
+.explore .ex-food-wrap { padding: 0; overflow: hidden; }
+.fd { --sky1: #fbe3b0; --sky2: #f7c98a; --far: #d98a33; --ground: #c8642f; --ground-2: #b3552a; --wall: #e9a54b; --tile: #b3552a;
+  --win: #9fd3e8; --shopwall: #f2dcae; --inside: #3a2418; --walker: #7a4a35; --mat: #f1e2c4; --mat-line: #1d171418;
+  position: relative; height: 100%; min-height: 380px; overflow: hidden; border-radius: inherit; color: #1d1714; }
+body.is-night .fd { --sky1: #1b1840; --sky2: #3a2b5a; --far: #2a2140; --ground: #5a2c18; --ground-2: #4a2414; --wall: #7a5030; --tile: #5a3420;
+  --win: #24305e; --shopwall: #c9a477; --inside: #6b3a1a; --walker: #0d0a1a; --mat: #2a2033; --mat-line: #f6ead214; }
+.fd-world { position: absolute; inset: 0; display: flex; width: 300%; transform: translateX(calc(var(--at, 0) * -100% / 3)); transition: transform 1.1s cubic-bezier(.65,0,.35,1); }
+.fd-scene { position: relative; flex: 0 0 calc(100% / 3); height: 100%; overflow: hidden; }
+
+/* the steps, top centre */
+.fd-steps { position: absolute; z-index: 3; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 4px; border-radius: 99px;
+  background: #fffdf6e6; box-shadow: inset 0 0 0 1.5px #1d171433, 0 8px 20px -10px #0006; }
+.fd-step { border: 0; background: none; color: #5a4a42; font: 800 14px/1 var(--font); padding: 9px 14px; border-radius: 99px; min-height: 38px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; white-space: nowrap; }
+.fd-step span { opacity: .55; }
+.fd-step.on { background: var(--ink); color: #fffaf0; }
+.fd-step:focus-visible, .fd-shop:focus-visible, .fd-katori:focus-visible, .fd-next:focus-visible { outline: 3px solid #b5530a; outline-offset: 3px; }
+
+/* speech bubbles, with the button to the next scene inside */
+.fd-bubble { position: absolute; z-index: 2; max-width: min(320px, calc(100% - 24px)); margin: 0; background: #fffaf0; color: #1d1714; border: 2px solid #1d1714; border-radius: 16px;
+  padding: 10px 13px 12px; box-shadow: 3px 3px 0 #1d1714; opacity: 0; visibility: hidden; transform: translateY(8px) scale(.96); transition: opacity .35s, transform .35s, visibility 0s .35s; }
+.fd-bubble.show { opacity: 1; visibility: visible; transform: none; transition: opacity .35s, transform .35s; }
+.fd-bubble p { margin: 0; font: 600 15px/1.35 var(--font); }
+.fd-next { margin-top: 9px; border: 0; background: #1d1714; color: #fffaf0; font: 800 14px/1 var(--font); padding: 10px 14px; border-radius: 99px; min-height: 40px; cursor: pointer; }
+.fd-next:hover { background: #b5281c; }
+
+/* the team's paintings sit whole on a blurred copy of themselves (never cropped), like photos elsewhere */
+.fd-blur { position: absolute; inset: -30px; background: center / cover no-repeat; filter: blur(22px) saturate(1.1) brightness(.92); }
+body.is-night .fd-blur { filter: blur(22px) saturate(.8) brightness(.45); }
+body.is-night .fd-street .pp-part, body.is-night .fd-kit .pp-part { filter: brightness(.78) saturate(.9); }
+.fd-puff { position: absolute; left: var(--x); top: var(--y); width: 9%; aspect-ratio: 1; margin: -4.5% 0 0 -4.5%; border-radius: 50%; pointer-events: none; z-index: 20;
+  background: radial-gradient(circle, #fffc 0 20%, #fff6 45%, #fff0 70%); opacity: 0; animation: fdPuff 2.6s ease-out infinite; animation-delay: var(--d, 0s); }
+.fd-puff.small { width: 5%; margin: -2.5% 0 0 -2.5%; animation-duration: 1.8s; }
+@keyframes fdPuff { 0% { opacity: 0; transform: translateY(0) scale(.4); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(-20%, -260%) scale(1.6); } }
+
+/* 1. the bazaar: the street painting on the left, the shop boards on the right, aunty ji in front */
+.fd-bazaar { background: #c98b4c; }
+.fd-street { position: absolute; z-index: 1; top: 64px; bottom: 14px; left: 3%; aspect-ratio: 572 / 719; max-width: 56%; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 12px 30px -12px #0008, 0 0 0 3px #fffaf0; }
+.fd-street .pp-rig { height: 100%; width: auto; }
+.fd-glow { position: absolute; left: 7.3%; top: 5.5%; width: 26%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; z-index: 21;
+  background: radial-gradient(circle, #ffcf5a99, #ffb02e00 65%); opacity: 0; transition: opacity .6s; }
+body.is-night .fd-glow { opacity: 1; animation: fdGlow 3s ease-in-out infinite alternate; }
+@keyframes fdGlow { to { transform: translate(-50%, -50%) scale(1.15); } }
+.fd-board { position: absolute; z-index: 1; top: 64px; right: 3%; left: calc(3% + min(56%, (100% - 78px) * 572 / 719) + 24px); max-height: calc(100% - 64px - 250px); overflow: auto;
+  padding: 12px 14px 14px; background: #fffaf0f0; border: 2px solid #1d1714; border-radius: 16px; box-shadow: 4px 4px 0 #1d1714; }
+.fd-board h3 { margin: 0 0 10px; font: 400 22px/1.1 var(--display); color: #1d1714; }
+.fd-shops { display: flex; flex-wrap: wrap; gap: 8px; }
+.fd-shop { border: 2px solid #1d1714; border-left: 8px solid var(--c); border-radius: 8px; background: #fff; color: #1d1714; font: 800 14px/1.2 var(--font); padding: 8px 11px; min-height: 40px;
+  cursor: pointer; text-align: left; transition: transform .2s, box-shadow .2s; box-shadow: 2px 2px 0 #1d1714; }
+.fd-shop:hover { transform: translateY(-2px); box-shadow: 3px 4px 0 #1d1714; }
+.fd-scene.on .fd-shops > div { animation: fdPopIn .5s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes fdPopIn { from { opacity: 0; transform: translateY(14px); } }
+.fd-aunty { position: absolute; z-index: 2; bottom: 10px; width: clamp(110px, 13vw, 160px); left: calc(3% + min(56%, (100% - 78px) * 572 / 719) + 12px); pointer-events: none;
+  filter: drop-shadow(0 8px 6px #0005); }
+.fd-bazaar .fd-bubble { bottom: 24px; left: calc(3% + min(56%, (100% - 78px) * 572 / 719) + 12px + clamp(110px, 13vw, 160px) + 8px); }
+
+/* Google rating on a shop's board: small, after the name */
+.fd-stars { display: inline-block; margin-left: 4px; font: 700 12px/1 var(--font); color: #8a5a17; white-space: nowrap; }
+.fd-stars small { font-size: 11px; color: #6b5a4a; font-weight: 600; }
+.fd-gnote { margin: 8px 0 0; font-size: 11.5px; color: #6b5a4a; }
+.fd-gline { font-size: 13px !important; color: #6b5a4a; }
+.fd-gline a { color: inherit; }
+
+/* Google's own place card (rating, reviews), free embed: in a shop's note and a place's big card */
+.g-card { margin: 12px 0 0; border-radius: 12px; overflow: hidden; border: 1.5px solid #2a1d1230; background: #f4ead8; }
+.g-card iframe { display: block; width: 100%; height: 210px; border: 0; }
+.g-open { display: block; padding: 7px 10px; font: 700 12.5px/1.2 var(--font); color: #b5530a; }
+.fd-pop { max-height: calc(100% - 16px); overflow: auto; }
+
+/* a shop's note */
+.fd-pop { position: absolute; z-index: 4; width: min(300px, calc(100% - 16px)); background: #fffaf0; color: #1d1714; border: 2px solid #1d1714; border-radius: 14px;
+  padding: 10px 14px 14px; box-shadow: 4px 4px 0 #1d1714; animation: fdPopIn .25s ease-out both; }
+.fd-pop[hidden] { display: none; }
+.fd-pop h3 { margin: 2px 32px 0 0; font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1.1; }
+.fd-pop p { margin: 6px 0 0; font-size: 14.5px; line-height: 1.4; }
+.fd-kind { margin: 0; font: 800 11px/1.3 var(--font) !important; letter-spacing: .08em; text-transform: uppercase; color: #8a5a17; }
+.fd-map-btn { margin-top: 10px; border: 0; background: #1d1714; color: #fffaf0; font: 700 13px/1 var(--font); padding: 9px 13px; border-radius: 99px; cursor: pointer; }
+.fd-x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #1d1714; background: #fffaf0; color: #1d1714; font-size: 20px; line-height: 1; cursor: pointer; z-index: 2; }
+
+/* 2. the rasoi: the kitchen painting, whole, in the middle; tap the stove (or the button) for the thali */
+.fd-rasoi { background: #b9762f; }
+.fd-kit { position: absolute; z-index: 1; top: 64px; bottom: 14px; left: 50%; transform: translateX(-50%); aspect-ratio: 736 / 927; max-width: calc(100% - 24px); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 12px 30px -12px #0008, 0 0 0 3px #fffaf0; }
+.fd-kit .pp-rig { height: 100%; width: auto; }
+.fd-pot { position: absolute; z-index: 22; left: 28%; top: 34%; width: 20%; height: 11%; border: 0; border-radius: 40%; background: none; cursor: pointer; }
+.fd-pot:hover, .fd-pot:focus-visible { box-shadow: 0 0 0 3px #fffaf0, 0 0 20px 6px #fff8; }
+.fd-pot:focus-visible { outline: 3px solid #b5530a; }
+.fd-cook-says { right: 3%; bottom: 24px; }
+
+/* 3. the thali */
+.fd-thali { background: var(--mat); background-image: repeating-linear-gradient(0deg, var(--mat-line) 0 3px, transparent 3px 26px); container-type: size; }
+.fd-plate { position: absolute; left: 50%; top: calc(50% + 24px); width: min(94cqw, calc(100cqh - 120px), 600px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, #f3d27a 0 58%, #d9a640 59% 61%, #f0c665 62% 70%, #b8862c 71% 72%, transparent 73%); filter: drop-shadow(0 10px 10px #0004); }
+.fd-plate-mid { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 400 clamp(16px, 4cqw, 22px)/1 var(--hand); color: #7a5418; pointer-events: none; }
+.fd-katori { position: absolute; width: 24%; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; transform: translate(-50%, -50%) scale(0) rotate(-40deg);
+  transition: transform .5s cubic-bezier(.2,1.5,.4,1); transition-delay: calc(var(--i) * .12s); }
+.fd-scene.on .fd-katori { transform: translate(-50%, -50%); }
+.fd-scene.on .fd-katori:hover { transform: translate(-50%, -54%) scale(1.04); transition-delay: 0s; }
+.fd-bowl { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: #e6b98a; box-shadow: 0 0 0 5px #c9952f, 0 0 0 9px #f2cf74, 0 0 0 11px #a9781f, 0 6px 10px 6px #0003; }
+.fd-katori.no-photo .fd-bowl { background: radial-gradient(circle at 40% 35%, #f1c27d, #c9772f); }
+.fd-bowl img { width: 100%; height: 100%; object-fit: cover; }
+.fd-katori b { position: absolute; left: 50%; top: 84%; transform: translateX(-50%); white-space: nowrap; font: 800 13px/1.1 var(--font); background: #fffaf0; color: #1d1714;
+  border: 1.5px solid #1d1714; border-radius: 99px; padding: 4px 9px; max-width: 46cqw; overflow: hidden; text-overflow: ellipsis; }
+
+/* one dish */
+.fd-dish { position: absolute; inset: 0; z-index: 5; }
+.fd-dish[hidden] { display: none; }
+.fd-dish-back { position: absolute; inset: 0; background: #1a130f66; animation: exFade .25s ease both; }
+.fd-card { position: absolute; inset: 18px; max-width: 980px; height: fit-content; max-height: calc(100% - 36px); margin: auto; overflow: auto; overscroll-behavior: contain;
+  background: #fbf3e0; color: #2a1d12; border-radius: 20px; box-shadow: 0 0 0 4px #d8a93b, 0 0 0 6px #6b4a12, 0 40px 80px -30px #000;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; animation: pmIn .35s cubic-bezier(.2,.8,.2,1); }
+.fd-card:focus { outline: none; }
+.fd-card.no-photo { grid-template-columns: 1fr; max-width: 680px; }
+.fd-photo { margin: 0; padding: 18px 0 18px 18px; position: sticky; top: 0; }
+.fd-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; }
+.fd-photo figcaption { font-size: 11px; margin-top: 5px; }
+.fd-photo figcaption a { color: #2a1d1299; }
+.fd-photo img { object-fit: contain; background-color: #d9cdb4; background-size: cover; background-position: center; }
+.fd-info { padding: 24px 26px 22px; min-width: 0; }
+.fd-info h2 { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 3vw, 40px); line-height: 1.03; margin: 4px 44px 0 0; }
+.fd-text { font-family: var(--read); font-size: 17px; line-height: 1.5; margin: 12px 0 0; }
+.fd-src { font-size: 13px; color: #2a1d12aa; margin: 8px 0 0; }
+.fd-src a { color: inherit; }
+.fd-recipe { margin-top: 18px; padding-top: 14px; border-top: 2px dashed #2a1d1233; }
+.fd-recipe h3 { margin: 0; font: 800 12px/1.3 var(--font); letter-spacing: .1em; text-transform: uppercase; color: #b5281c; }
+.fd-rec-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; margin-top: 8px; }
+.fd-rec-cols h4 { margin: 0 0 4px; font: 800 14px/1.2 var(--font); }
+.fd-rec-cols ul, .fd-rec-cols ol { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.45; }
+.fd-rec-cols li + li { margin-top: 3px; }
+.fd-soon { margin: 8px 0 0; padding: 10px 12px; border: 2px dashed #b5281c88; border-radius: 12px; background: #b5281c0d; font-size: 14.5px; line-height: 1.45; }
+.fd-more { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.fd-more button { border: 1.5px solid #2a1d1240; background: none; color: #2a1d12; font: 700 13px/1.2 var(--font); padding: 8px 12px; border-radius: 99px; cursor: pointer; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-more button:hover { background: #2a1d120d; }
+
+@media (max-width: 720px) {
+  .fd-steps { top: 8px; gap: 2px; }
+  .fd-step { padding: 8px 10px; font-size: 13px; min-height: 36px; }
+  .fd-step span { display: none; }
+  /* the street fills the screen (centred on the elephant and the stalls), the boards scroll in one row on top */
+  .fd-street { top: 0; bottom: 0; left: 50%; transform: translateX(-42%); max-width: none; border-radius: 0; box-shadow: none; }
+  .fd-board { left: 8px; right: 8px; top: 56px; max-height: none; padding: 8px 10px; }
+  .fd-board h3 { font-size: 16px; margin-bottom: 6px; }
+  .fd-shops { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .fd-shop { white-space: nowrap; font-size: 13px; min-height: 38px; }
+  .fd-aunty { left: 6px; width: 96px; bottom: 6px; }
+  .fd-bazaar .fd-bubble { left: 104px; right: 8px; bottom: 12px; }
+  .fd-bubble p { font-size: 13.5px; }
+  .fd-next { margin-top: 7px; padding: 8px 12px; min-height: 36px; font-size: 13px; }
+  .fd-kit { top: 0; bottom: 0; max-width: none; border-radius: 0; box-shadow: none; }
+  .fd-cook-says { left: 10px; right: 10px; bottom: 12px; }
+  .fd-katori b { font-size: 10.5px; padding: 3px 6px; }
+  .fd-plate { width: min(98cqw, calc(100cqh - 110px)); }
+  .fd-card { inset: 8px; max-height: calc(100% - 16px); grid-template-columns: 1fr; border-radius: 16px; }
+  .fd-photo { position: static; padding: 12px 12px 0; }
+  .fd-photo img { max-height: 36svh; }
+  .fd-info { padding: 14px 16px 16px; }
+  .fd-text { font-size: 16px; }
+  .fd-rec-cols { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-world, .fd-katori, .fd-bubble, .fd-shop { transition: none !important; }
+  .fd *, .fd-scene.on .fd-shops > div { animation: none !important; }
+  .fd-puff { display: none; }
+}
+
+/* ---------- cut-out puppets (10 Nov): one real picture in pieces, each turning at its joint (puppet.js) ---------- */
+.pp-rig { position: relative; display: block; width: 100%; }
+.pp-part { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.pp-trunk { animation: ppTrunk 2.6s ease-in-out infinite alternate; }
+.pp-flap { animation: ppFlap 1.7s ease-in-out infinite alternate; }
+.pp-wag { animation: ppWag .8s ease-in-out infinite alternate; }
+.pp-swing { animation: ppSwing .9s ease-in-out infinite alternate; }
+.pp-swing.pp-late { animation-delay: -.9s; }
+@keyframes ppTrunk { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
+@keyframes ppFlap { from { transform: scale(1); } to { transform: scale(1.08, 1.03) rotate(-5deg); } }
+@keyframes ppWag { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
+@keyframes ppSwing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes ppBob { from { transform: translateY(0); } to { transform: translateY(-3%); } }
+/* the team's paintings (Food: street, kitchen, aunty ji): small turns, slow, so the painting still reads as itself */
+.pp-lantern { animation: ppLantern 3s ease-in-out infinite alternate; }
+.pp-trunk-s { animation: ppTrunkS 2.8s ease-in-out infinite alternate; }
+.pp-flap-s { animation: ppFlapS 1.9s ease-in-out infinite alternate; }
+.pp-wag-s { animation: ppWagS .9s ease-in-out infinite alternate; }
+.pp-dangle { animation: ppDangle 1.5s ease-in-out infinite alternate; }
+.pp-toss { animation: ppToss 1.1s ease-in-out infinite; }
+.pp-nod { animation: ppNod 2.6s ease-in-out infinite; }
+.pp-offer { animation: ppOffer 2.2s ease-in-out infinite; }
+@keyframes ppLantern { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes ppTrunkS { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+@keyframes ppFlapS { from { transform: rotate(0); } to { transform: rotate(-4deg) scaleX(1.04); } }
+@keyframes ppWagS { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes ppDangle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes ppToss { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-3deg); } 70% { transform: rotate(1.5deg); } }
+@keyframes ppNod { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(2.5deg); } 60% { transform: rotate(-1.5deg); } }
+@keyframes ppOffer { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(-7deg); } }
+@media (prefers-reduced-motion: reduce) { .pp-part { animation: none !important; } }
 /* ---------- Learn (10 Nov): the Explore option that was Flashcards. A shelf of four ways to learn (explore-learn.js) ---------- */
 .ln-top { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 16px; }
 .ln-intro { margin: 0; text-align: center; color: #f6ead2bb; font-size: 17px; }
