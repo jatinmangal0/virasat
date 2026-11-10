@@ -1,7 +1,7 @@
 // Heritage places on the city map: marigolds coloured by kind, clusters where pins crowd, a list view,
 // and a card for each place with its photo credited. Places come from the team's research (the Places tab).
 import { $, $$, fit } from './lib.js';
-import { googleCardHTML } from './google-card.js';
+import { googleLinkHTML } from './google-card.js';
 
 // what city.js shares: its ctx, the open city (cur) and relayout()
 let ctx, cur, layoutAfterOpen;
@@ -194,7 +194,7 @@ export function openPlace(i) {
         ${p.native_name ? `<p class="pc-native">${esc(p.native_name)}</p>` : ''}
         <p class="pm-text">${p.description ? esc(p.description) : 'Our team is still writing about this place.'}</p>
         ${facts.length ? `<dl class="pm-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-        ${googleCardHTML({ name: p.name, city: cur().c.name }, esc)}
+        <p class="pm-google">${googleLinkHTML({ name: p.name, city: cur().c.name }, esc)}</p>
         <p class="pc-foot">${p.source_url ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener">Source</a>` : ''}${p.draft ? '<span class="draft">draft, not yet checked</span>' : ''}</p>
       </div>
     </article>`;

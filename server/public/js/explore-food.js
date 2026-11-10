@@ -9,7 +9,8 @@
 // a second teammate before it shows). Nothing here is written into the code.
 import { $, $$, fit, smart, reduced } from './lib.js';
 import { puppetHTML, STREET, KITCHEN, AUNTY } from './puppet.js';
-import { googleCardHTML } from './google-card.js';
+import { googleLinkHTML } from './google-card.js';
+import { photoOf } from './places.js';
 
 let S;   // { ctx, run, panel, showTab, showPlaceOnMap } from explore.js
 
@@ -49,6 +50,12 @@ export async function renderFood(shared) {
   $$('.fd-shop', panel).forEach((b) => b.addEventListener('click', () => (b.dataset.dish ? openDish(Number(b.dataset.dish)) : openShop(Number(b.dataset.shop), b))));
   $$('[data-go-thali]', panel).forEach((b) => b.addEventListener('click', () => go(2)));
   $$('.fd-katori', panel).forEach((b) => b.addEventListener('click', () => openDish(Number(b.dataset.dish))));
+  // a shop photo that won't load shows the shop's initials instead, like the shops with no photo
+  $$('.fd-ph img', panel).forEach((img) => img.addEventListener('error', () => {
+    const ph = img.parentElement;
+    ph.classList.add('none');
+    ph.innerHTML = `<b aria-hidden="true">${esc(ph.dataset.ini)}</b>`;
+  }));
   $('#fdToRasoi').addEventListener('click', () => go(1));
   $('#fdToThali').addEventListener('click', () => go(2));
 
@@ -78,7 +85,7 @@ async function loadRatings(panel) {
     const g = f.ratings[f.shops[Number(b.dataset.shop)]?.id];
     if (!g) return;
     any = true;
-    b.insertAdjacentHTML('beforeend', ` <span class="fd-stars" aria-label="Rated ${g.rating} out of 5 on Google by ${n.format(g.count)} people">★ ${g.rating.toFixed(1)} <small>(${n.format(g.count)})</small></span>`);
+    $('.fd-sh-meta', b).insertAdjacentHTML('beforeend', ` <span class="fd-stars" aria-label="Rated ${g.rating} out of 5 on Google by ${n.format(g.count)} people">★ ${g.rating.toFixed(1)} <small>(${n.format(g.count)})</small></span>`);
   });
   if (any) $('.fd-board', panel)?.insertAdjacentHTML('beforeend', '<p class="fd-gnote">★ Ratings from Google Maps</p>');
 }
@@ -87,9 +94,12 @@ async function loadRatings(panel) {
 function bazaarHTML(c, shops, dishes) {
   const { esc } = S.ctx;
   // with no food shops in the team's list yet (Udaipur), the signboards are the city's dishes instead
+  const area = (p) => (p.more || []).find(([k]) => k === 'Neighbourhood')?.[1] || '';
   const stalls = shops.length
-    ? shops.map((p, i) => ({ label: p.name, attr: `data-shop="${i}"`, i }))
-    : dishes.map((d, i) => ({ label: d.title, attr: `data-dish="${i}"`, i }));
+    ? shops.map((p, i) => ({ label: p.name, attr: `data-shop="${i}"`, i, photo: photoOf(p.image_url, p.image_original)?.src,
+      line: p.description && !NOTE.test(p.description) ? p.description : '', area: area(p) }))
+    : dishes.map((d, i) => ({ label: d.title, attr: `data-dish="${i}"`, i, photo: d.image?.src ? smart(d.image.src, 320) : '', line: '', area: '' }));
+  const initials = (t) => t.replace(/[^A-Za-z ]/g, '').split(/\s+/).filter((w) => w.length > 1 && !/^(and|the|of)$/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const say = shops.length
     ? `Aao beta! Welcome to ${c.name}'s bazaar. Tap a shop's board, or come with me into a home kitchen.`
     : `Aao beta! Welcome to ${c.name}'s bazaar. Each board is one of the city's dishes. Tap one, or come into the kitchen.`;
@@ -105,7 +115,16 @@ function bazaarHTML(c, shops, dishes) {
       <div class="fd-board">
         <h3>${shops.length ? `Food shops in ${esc(c.name)}` : `${esc(c.name)}'s dishes`}</h3>
         <div class="fd-shops" role="list">
-          ${stalls.map((s) => `<div role="listitem"><button type="button" class="fd-shop" ${s.attr} style="--c:${SHOP_COLOURS[s.i % SHOP_COLOURS.length]}; --i:${s.i}">${esc(s.label)}</button></div>`).join('')}
+          ${stalls.map((s) => `<div role="listitem" class="fd-shop-card" style="--c:${SHOP_COLOURS[s.i % SHOP_COLOURS.length]}">
+            <button type="button" class="fd-shop" ${s.attr} aria-label="${esc(s.label)}${s.area ? `, ${esc(s.area)}` : ''}">
+              <span class="fd-ph${s.photo ? '' : ' none'}" data-ini="${esc(initials(s.label) || s.label[0])}"${s.photo ? ` style="--bg:url('${esc(s.photo)}')"` : ''}>${s.photo
+                ? `<img src="${esc(s.photo)}" alt="" loading="lazy">` : `<b aria-hidden="true">${esc(initials(s.label) || s.label[0])}</b>`}</span>
+              <span class="fd-sh-name">${esc(s.label)}</span>
+              ${s.line ? `<span class="fd-sh-line">${esc(s.line)}</span>` : ''}
+              <span class="fd-sh-meta">${s.area ? `<span class="fd-sh-area">${esc(s.area)}</span>` : ''}</span>
+            </button>
+            ${shops.length ? googleLinkHTML({ name: s.label, city: c.name }, esc, 'Google reviews') : ''}
+          </div>`).join('')}
         </div>
       </div>
       <div class="fd-aunty" id="fdAunty">${puppetHTML(AUNTY, { alt: 'Aunty ji, holding out a sweet' })}</div>
@@ -174,19 +193,23 @@ function openShop(i, btn) {
   const text = p.description && !NOTE.test(p.description) ? p.description : '';
   const onMap = Number.isFinite(p.latitude) && Number.isFinite(p.longitude);
   const g = S.run.food.ratings?.[p.id];
+  const ph = photoOf(p.image_url, p.image_original);
   pop.innerHTML = `<button type="button" class="fd-x" aria-label="Close">×</button>
+    ${ph ? `<figure class="fd-pop-ph" style="--bg:url('${esc(ph.src)}')"><img src="${esc(ph.src)}" alt="${esc(p.name)}">
+      <figcaption><a href="${esc(ph.page)}" target="_blank" rel="noopener">Photo: ${esc(p.image_license && !/^See /.test(p.image_license) ? p.image_license : 'Wikimedia Commons')}</a></figcaption></figure>` : ''}
     <p class="fd-kind">${esc(p.subcategory || 'Food')}</p>
     <h3>${esc(p.name)}</h3>
     ${text ? `<p>${esc(text)}</p>` : ''}
     ${g ? `<p class="fd-gline">★ ${g.rating.toFixed(1)} on Google from ${new Intl.NumberFormat('en-IN').format(g.count)} ratings${g.url ? ` · <a href="${esc(g.url)}" target="_blank" rel="noopener">Open in Google Maps</a>` : ''}</p>` : ''}
-    ${g ? '' : googleCardHTML({ name: p.name, city: S.run.c.name }, esc)}
+    <p class="fd-glink">${googleLinkHTML({ name: p.name, city: S.run.c.name }, esc)}</p>
     ${onMap ? '<button type="button" class="fd-map-btn">See it on the map</button>' : ''}`;
   const box = $('#fd').getBoundingClientRect(), r = btn.getBoundingClientRect();
   pop.style.left = `${Math.max(8, Math.min(r.left - box.left, box.width - 300))}px`;
   pop.style.top = `${Math.max(8, r.top - box.top + 40)}px`;
   pop.hidden = false;
-  // with Google's card inside, a note opened low on the screen moves up so all of it shows
+  // with a photo inside, a note opened low on the screen moves up so all of it shows
   pop.style.top = `${Math.max(8, Math.min(parseFloat(pop.style.top), box.height - pop.offsetHeight - 8))}px`;
+  $('.fd-pop-ph img', pop)?.addEventListener('error', (e) => e.target.closest('figure').remove());
   $('.fd-x', pop).addEventListener('click', closePop);
   $('.fd-map-btn', pop)?.addEventListener('click', () => S.showPlaceOnMap(p.id));
 }
