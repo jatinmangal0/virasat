@@ -53,9 +53,6 @@ export default function admin(r, { db, adminSetupCode }) {
       WHERE x.city_id = $1 ORDER BY x.sort_order, x.id`, [city.id])).rows;
     const timeline = (await db.query(`SELECT x.*, ${names} FROM timeline_events x ${people}
       WHERE x.city_id = $1 ORDER BY x.sort_order, x.id`, [city.id])).rows;
-    const recipes = (await db.query(`SELECT x.*, ${names} FROM recipes x ${people}
-      WHERE x.fact_id = ANY($1::int[])`, [facts.map((f) => f.id)])).rows;
-    for (const f of facts) f.recipe = recipes.find((x) => x.fact_id === f.id) || null;
     return json(200, { city, sections: sections.map((s) => ({ ...s, facts: facts.filter((f) => f.section_id === s.id) })), quiz, timeline });
   });
 
@@ -193,27 +190,6 @@ export default function admin(r, { db, adminSetupCode }) {
       columns: ['word', 'native', 'language', 'source_url'],
       wording: ['word', 'native', 'language', 'source_url'],
     },
-    // Traditional recipes for the dishes in a city's Food section (the Explore page's Food option). A recipe has
-    // its own check, so writing one never takes the dish off the website. Family recipes may have no web page:
-    // then "told_by" (whose recipe, and where) is the source the checker confirms.
-    recipe: {
-      table: 'recipes', path: 'recipes',
-      read: async (b, c) => {
-        const lines = (v, n, max) => (Array.isArray(v) ? v : String(v || '').split('\n')).map((x) => text(x, max)).filter(Boolean).slice(0, n);
-        const out = { fact_id: Number(b.factId), ingredients: lines(b.ingredients, 40, 200), steps: lines(b.steps, 30, 600),
-          told_by: text(b.toldBy, 200), source_url: text(b.sourceUrl, 500) };
-        if (!out.ingredients.length || !out.steps.length) return { error: 'A recipe needs its ingredients and its steps.' };
-        if (!out.told_by && !out.source_url) return { error: 'Say where the recipe comes from: whose recipe it is, or a link to the book or page.' };
-        const dish = await one(`SELECT 1 FROM facts f JOIN sections s ON s.id = f.section_id WHERE f.id = $1 AND s.slug = 'food'`, [out.fact_id], c);
-        if (!dish) return { error: 'Pick a dish from a city\'s Food section.' };
-        const other = await one('SELECT id FROM recipes WHERE fact_id = $1', [out.fact_id], c);
-        if (other && other.id !== Number(b.id)) return { error: 'This dish already has a recipe. Open it and change that one.' };
-        return out;
-      },
-      columns: ['fact_id', 'ingredients', 'steps', 'told_by', 'source_url'],
-      wording: ['fact_id', 'ingredients', 'steps', 'told_by', 'source_url'],
-      sourced: (row) => !!(row.source_url || row.told_by),
-    },
     // Heritage places (from Aksh's workbooks): a point on the map with a short description.
     // Aksh's extra research columns stay in `details`; the editor page changes only these.
     place: {
@@ -244,7 +220,7 @@ export default function admin(r, { db, adminSetupCode }) {
       },
     },
   };
-  const JSON_COLUMNS = ['options', 'images', 'image', 'details', 'ingredients', 'steps'];
+  const JSON_COLUMNS = ['options', 'images', 'image', 'details'];
   const changed = () => err(409, 'This changed after you opened it. Reload the page and check the new version.');
 
   for (const [entity, k] of Object.entries(kinds)) {
@@ -296,7 +272,7 @@ export default function admin(r, { db, adminSetupCode }) {
       const before = await one(`SELECT * FROM ${k.table} WHERE id = $1`, [Number(params.id)]);
       if (!before) return err(404, 'Not found.');
       if (before.status === 'verified') return json(200, { [entity]: before });
-      if (!(k.sourced ? k.sourced(before) : before.source_url)) return err(400, 'Add a source link before verifying.');
+      if (!before.source_url) return err(400, 'Add a source link before verifying.');
       if ((before.authors || []).includes(user.id)) {
         return err(403, 'You wrote or changed some of these words, so a different teammate has to check and verify them.');
       }
@@ -378,7 +354,6 @@ export default function admin(r, { db, adminSetupCode }) {
       ['timeline', 'timeline', 'timeline_events', "x.year_label || ' · ' || x.title AS label, x.body AS text, x.city_id AS city", ''],
       // Hidden places are kept off the map, so they wait in the Places tab rather than here.
       ['place', 'places', 'heritage_places', "x.name AS label, x.description AS text, x.city_id AS city", '', 'AND NOT x.hidden'],
-      ['recipe', 'recipes', 'recipes', "f.title || ': recipe' AS label, 'From: ' || x.told_by || '. You need: ' || (SELECT string_agg(v, '; ') FROM jsonb_array_elements_text(x.ingredients) v) || '. Method: ' || (SELECT string_agg(v, ' / ') FROM jsonb_array_elements_text(x.steps) v) AS text, s.city_id AS city", 'JOIN facts f ON f.id = x.fact_id JOIN sections s ON s.id = f.section_id'],
       ['greeting', 'greetings', 'greetings', "x.word || ' (' || x.language || ')' AS label, x.native AS text, '' AS city", ''],
     ];
     const items = [];
@@ -388,7 +363,7 @@ export default function admin(r, { db, adminSetupCode }) {
         FROM ${table} x ${join} WHERE x.status = 'needs_check' ${also} ORDER BY x.updated_at DESC LIMIT 400`, [entity])).rows;
       for (const x of rows) {
         const was = x.was_live;
-        const wasText = was && (was.body ?? was.description ?? (was.options ? JSON.stringify(was.options) : null) ?? (was.steps ? JSON.stringify(was.steps) : null) ?? was.native ?? null);
+        const wasText = was && (was.body ?? was.description ?? (was.options ? JSON.stringify(was.options) : null) ?? was.native ?? null);
         items.push({ kind: entity, path, id: x.id, city: x.city, label: x.label, text: x.text, source: x.source_url, updatedAt: x.updated_at,
           wasLive: wasText, mine: (x.authors || []).includes(user.id) });
       }

@@ -21,7 +21,7 @@ export const smart = (src, w, h = w) => String(src || '').replace(CLOUD, `$1f_au
 // Photos are never cut to fit their frame: the whole picture is shown (CSS object-fit: contain), and
 // the empty edges are filled with a soft, blurred copy of the same photo, like a mount behind a print.
 // Any <img> matching WHOLE gets that backdrop, whenever it appears or changes its picture.
-const WHOLE = '.snap:not(.stamp) img, .pc-photo img, .pm-photo img, .postcard img, .card-photo img, .kit-photos img, .fc-art img, .pic-frame img, .mem-face img, .thumbs img, .fd-photo img';
+const WHOLE = '.snap:not(.stamp) img, .pc-photo img, .pm-photo img, .postcard img, .card-photo img, .kit-photos img, .fc-art img, .pic-frame img, .mem-face img, .thumbs img';
 const blurred = (src) => (CLOUD.test(src) ? src.replace(CLOUD, '$1f_auto,q_30,c_limit,w_80,e_blur:600/') : '');
 function mount(img) {
   const src = img.currentSrc || img.getAttribute('src') || '';

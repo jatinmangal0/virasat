@@ -298,7 +298,7 @@ function render() {
 
 // ---------------------------------------------------------------- the "To check" inbox
 // Every item waiting for a check, for every city, with what changed since it was last live.
-const KIND_WORDS = { recipe: 'Recipe', fact: 'Fact', quiz: 'Quiz question', timeline: 'Timeline event', place: 'Place', greeting: 'Greeting', letter: 'City letter' };
+const KIND_WORDS = { fact: 'Fact', quiz: 'Quiz question', timeline: 'Timeline event', place: 'Place', greeting: 'Greeting', letter: 'City letter' };
 
 // Word-by-word difference between two texts (longest common subsequence). Each run of changes shows the
 // removed words, then the added ones; when most of the text is new, the old and new versions are shown whole.
@@ -342,7 +342,7 @@ async function renderInbox() {
         ${x.source ? `<a class="src" href="${esc(x.source)}" target="_blank" rel="noopener">${esc(x.source)}</a>` : '<span class="badge">No source yet</span>'}
         <div class="row">${x.mine
           ? '<span class="muted" style="font-size:13px">You wrote or changed this, so a teammate must verify it.</span>'
-          : `<button class="btn small ok" data-inbox="${k}" ${x.source || x.kind === 'recipe' ? '' : 'disabled'}>I checked the source · Verify</button>`}</div>
+          : `<button class="btn small ok" data-inbox="${k}" ${x.source ? '' : 'disabled'}>I checked the source · Verify</button>`}</div>
       </article>`).join('') || '<p class="muted">Nothing is waiting. Every item is checked.</p>'}`;
   $$('[data-inbox]').forEach((b) => b.onclick = async () => {
     const x = items[Number(b.dataset.inbox)];
@@ -423,63 +423,11 @@ function renderFacts() {
             ${f.source_url ? `<a class="src" href="${esc(f.source_url)}" target="_blank" rel="noopener">${esc(f.source_url)}</a>` : '<span class="badge">No source yet</span>'}
             <div class="meta">${people(f)}</div>
             ${itemButtons('facts', f)}
-            ${s.slug === 'food' ? recipeBox(f) : ''}
           </article>`).join('') : '<p class="muted">Nothing here.</p>'}`;
     }).join('')}`;
   wireFilters();
   $('#addFact').onclick = () => editFact(null);
   wireItems('facts', all, editFact);
-  wireRecipes(all);
-}
-
-// A dish in a city's Food section can have one traditional recipe (shown on Explore > Food). The recipe has its
-// own check: writing or changing it never takes the dish off the website, and it shows only once verified.
-function recipeBox(f) {
-  const x = f.recipe;
-  if (!x) return `<div class="recipe-box"><b>Traditional recipe</b> <span class="muted">none yet</span>
-    <div class="row"><button class="btn small" data-rec-edit="${f.id}">+ Add the recipe</button></div></div>`;
-  const why = !x.source_url && !x.told_by ? 'Say where the recipe comes from first.' : (x.authors || []).includes(state.me.id) ? 'You wrote or changed this recipe, so someone else must verify it.' : '';
-  return `<div class="recipe-box"><b>Traditional recipe</b> ${badge(x)}
-    <p><b>You need:</b> ${x.ingredients.map(esc).join('; ')}</p>
-    <ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join('')}</ol>
-    ${x.told_by ? `<p class="muted">From: ${esc(x.told_by)}</p>` : ''}
-    ${x.source_url ? `<a class="src" href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(x.source_url)}</a>` : ''}
-    <div class="meta">${people(x)}</div>
-    <div class="row">
-      <button class="btn small" data-rec-edit="${f.id}">Edit recipe</button>
-      ${x.status === 'verified'
-        ? `<button class="btn small" data-rec-unverify="${x.id}">Take recipe off the website</button>`
-        : `<button class="btn small ok" data-rec-verify="${x.id}" ${why ? `disabled title="${esc(why)}"` : ''}>I checked where it comes from · Verify</button>${why ? `<span class="muted" style="font-size:13px">${esc(why)}</span>` : ''}`}
-      <span class="spacer"></span>
-      <button class="btn small danger" data-rec-del="${x.id}">Delete recipe</button>
-    </div></div>`;
-}
-
-function wireRecipes(facts) {
-  const rec = (id) => facts.find((f) => f.recipe?.id === Number(id))?.recipe;
-  $$('[data-rec-edit]').forEach((b) => b.onclick = () => editRecipe(facts.find((f) => f.id === Number(b.dataset.recEdit))));
-  $$('[data-rec-verify]').forEach((b) => b.onclick = () => act(`/api/admin/recipes/${b.dataset.recVerify}/verify`, { updatedAt: rec(b.dataset.recVerify).updated_at }, 'POST', 'Verified. The recipe is now on the website.'));
-  $$('[data-rec-unverify]').forEach((b) => b.onclick = () => act(`/api/admin/recipes/${b.dataset.recUnverify}/unverify`, {}, 'POST', 'Recipe taken off the website. It needs a check again.'));
-  $$('[data-rec-del]').forEach((b) => b.onclick = () => {
-    if (confirm('Delete this recipe for good? It will stay in the History tab.')) act(`/api/admin/recipes/${b.dataset.recDel}`, null, 'DELETE', 'Recipe deleted.');
-  });
-}
-
-function editRecipe(f) {
-  const x = f.recipe;
-  openForm(`${x ? 'Edit' : 'Add'} the recipe: ${f.title}`, [
-    { type: 'html', value: '<p class="muted" style="margin-top:0">Write only a recipe you can point to: a family recipe (say whose, and where) or one from a published cookbook or page. Never make one up. A second teammate checks it before it shows on the website.</p>' },
-    { name: 'ingredients', label: 'Ingredients', type: 'textarea', value: (x?.ingredients || []).join('\n'), hint: 'one per line, with amounts, e.g. "1 litre full-cream milk"' },
-    { name: 'steps', label: 'Method', type: 'textarea', value: (x?.steps || []).join('\n'), hint: 'one step per line, in order' },
-    { name: 'toldBy', label: 'Whose recipe is it?', type: 'text', value: x?.told_by ?? '', hint: 'e.g. "Asha\'s grandmother, Bhowanipore, Kolkata", or the book\'s title and author' },
-    { name: 'sourceUrl', label: 'Source link (optional for a family recipe)', type: 'url', value: x?.source_url ?? '', hint: 'the cookbook or page, if there is one' },
-  ], async (v) => {
-    const body = { ...v, factId: f.id, id: x?.id };
-    const r = x ? await api(`/api/admin/recipes/${x.id}`, body, 'PUT') : await api('/api/admin/recipes', body);
-    if (!r.ok) return r.data.error;
-    toast(r.data.backToCheck ? 'Saved. Because the recipe changed, it needs to be checked again.' : x ? 'Saved.' : 'Added. A teammate now needs to verify it.');
-    refresh();
-  });
 }
 
 function editFact(f) {
