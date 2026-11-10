@@ -25,7 +25,9 @@
   <!-- dark or light, before the page is drawn (the choice is saved by night.js) -->
   <script src="js/theme-early.js"></script>
   <!-- the dove that brings every city's scroll: fetch it early so it is ready the moment a city opens -->
-  <link rel="preload" as="image" href="assets/dove.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/dove-body.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/dove-wing-near.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/dove-wing-far.webp" type="image/webp">
 </head>
 <body>
   <!-- ticker -->
@@ -128,7 +130,7 @@
     <div class="scroll" id="scroll">
       <div class="roll roll-top"><i class="knob l"></i><i class="knob r"></i></div>
       <div class="sheet" id="sheet"><article class="letter" id="letter"></article></div>
-      <div class="roll roll-bottom" id="rollBottom"><i class="knob l"></i><i class="knob r"></i></div>
+      <div class="roll roll-bottom" id="rollBottom"><i class="knob l"></i><i class="knob r"></i><svg class="roll-wrap" id="rollWrap" aria-hidden="true"></svg></div>
       <svg class="tie" id="tie" aria-hidden="true"></svg>
       <button class="seal" id="seal" aria-label="Break the seal">
         <span class="seal-half a"></span><span class="seal-half b"></span>
