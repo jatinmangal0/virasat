@@ -8,6 +8,7 @@
 // a second teammate before it shows). Nothing here is written into the code. The kitchen, the cook and the
 // shops are drawn fresh in the site's paper-cut style.
 import { $, $$, fit, smart, reduced } from './lib.js';
+import { puppetHTML, GAJU } from './puppet.js';
 
 let S;   // { ctx, run, panel, showTab, showPlaceOnMap } from explore.js
 
@@ -106,7 +107,7 @@ function bazaarHTML(c, shops, dishes) {
             <span class="fd-counter" aria-hidden="true"><i></i><i></i><i></i></span>
           </button></div>`).join('')}
       </div>
-      <div class="fd-gaju" id="fdGaju" aria-hidden="true"><img src="assets/gaju.webp" alt="" width="418" height="301"></div>
+      <div class="fd-gaju" id="fdGaju" aria-hidden="true">${puppetHTML(GAJU)}</div>
       <div class="fd-bubble" id="fdSay1"><p>${esc(say)}</p><button type="button" class="fd-next" id="fdToRasoi">Into the rasoi →</button></div>
     </section>`;
 }

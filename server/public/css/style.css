@@ -1783,9 +1783,6 @@ body.is-night .fd-lamp ellipse { filter: drop-shadow(0 0 10px #ffc44d) drop-shad
 .fd-gaju { --gw: clamp(104px, 14vw, 168px); position: absolute; z-index: 2; width: var(--gw); bottom: 3%; left: -30%; transition: left 1.8s linear; pointer-events: none; }
 .fd-gaju.here { left: 3%; }
 .fd-gaju.off { left: 110%; transition-duration: .7s; transition-timing-function: ease-in; }
-.fd-gaju img { width: 100%; height: auto; transform-origin: 50% 90%; }
-.fd-gaju.walk img { animation: fdWaddle .45s ease-in-out infinite alternate; }
-@keyframes fdWaddle { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg) translateY(-3px); } }
 .fd-bazaar .fd-bubble { left: calc(3% + var(--gw, 150px) + 16px); bottom: 3%; --gw: clamp(104px, 14vw, 168px); }
 
 /* a shop's note */
@@ -1894,3 +1891,22 @@ body.is-night .fd-flame { filter: drop-shadow(0 0 12px #ffb02e); }
   .fd *, .fd-scene.on .fd-shop-slot { animation: none !important; }
   .fd-steam path { opacity: .6; }
 }
+
+/* ---------- cut-out puppets (10 Nov): one real picture in pieces, each turning at its joint (puppet.js) ---------- */
+.pp-rig { position: relative; display: block; width: 100%; }
+.pp-part { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.pp-trunk { animation: ppTrunk 2.6s ease-in-out infinite alternate; }
+.pp-flap { animation: ppFlap 1.7s ease-in-out infinite alternate; }
+.pp-wag { animation: ppWag .8s ease-in-out infinite alternate; }
+.pp-swing { animation: ppSwing .9s ease-in-out infinite alternate; }
+.pp-swing.pp-late { animation-delay: -.9s; }
+@keyframes ppTrunk { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
+@keyframes ppFlap { from { transform: scale(1); } to { transform: scale(1.08, 1.03) rotate(-5deg); } }
+@keyframes ppWag { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
+@keyframes ppSwing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes ppBob { from { transform: translateY(0); } to { transform: translateY(-3%); } }
+/* Gaju in the Food bazaar: his legs move only while he walks; the trunk, ear and tail keep going */
+.fd-gaju .pp-rig { filter: drop-shadow(0 6px 0 #00000022); }
+.fd-gaju:not(.walk) .pp-swing { animation: none; }
+.fd-gaju.walk .pp-rig { animation: ppBob .45s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .pp-part, .fd-gaju .pp-rig { animation: none !important; } }
