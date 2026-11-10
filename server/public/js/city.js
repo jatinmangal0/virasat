@@ -562,7 +562,7 @@ function buildStory() {
       <p>${ev.length ? 'Keep scrolling to follow the thread' : 'Our team is still checking the events for this timeline. Come back soon!'}</p></div>
     <div class="nodes">${ev.map((e, i) => `
       <button class="node" data-i="${i}" aria-label="${esc(e.year)}: ${esc(e.title)}">
-        <span class="medal">${e.images?.[0] ? `<img src="${esc(smart(e.images[0].src, 160))}" alt="" loading="lazy">` : motifSVG(e.motif) || `<b>${esc(e.year)}</b>`}</span>
+        <span class="medal">${e.images?.[0] ? `<img src="${esc(smart(e.images[0].src, 240))}" alt="" loading="lazy">` : motifSVG(e.motif) || `<b>${esc(e.year)}</b>`}</span>
         ${e.images?.[0] || motifSVG(e.motif) ? `<span class="node-year">${esc(e.year)}</span>` : ''}
       </button>`).join('')}</div>
     <div class="ev" id="ev" aria-live="polite"><div class="ev-media" id="evMedia"></div><div class="ev-info" id="evInfo"></div></div>
@@ -592,6 +592,14 @@ function measureStory() {
   const H = innerHeight, W = stage.clientWidth, N = s.ev.length;
   const mob = W < 720;
   s.g = { W, H, N, mob, x0: anchor()[0] - stage.getBoundingClientRect().left, w: threadWidth() };
+  // phones: the photos on the wave grow as big as the gap to their nearest neighbour allows (more events = smaller)
+  let gap = Infinity;
+  for (let i = 0; mob && i < N - 1; i++) { const p = waveAt(nodeU(i, N), s.g), q = waveAt(nodeU(i + 1, N), s.g); gap = Math.min(gap, Math.hypot(p[0] - q[0], p[1] - q[1])); }
+  if (mob && N) { // ...and never so big that the first one reaches up into the heading
+    const head = $('#storyHead').getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
+    gap = Math.min(gap, 2 * (waveAt(nodeU(0, N), s.g)[1] - head - 14) + 16);
+  }
+  stage.style.setProperty('--row-s', Math.round(clamp(gap - 16, 38, 64)) + 'px');
   s.seg = { wave: H * 1.1, left: N ? H * 0.7 : H * 0.2, events: N ? H * 0.75 * N : 0, end: H * 0.9 };
   const total = Object.values(s.seg).reduce((a, b) => a + b, 0) + H * 0.5;
   $('#story').style.height = total + H + 'px';
@@ -673,6 +681,7 @@ function drawStory() {
     n.style.opacity = shown ? nodeOpacity : 0;
     n.classList.toggle('on', b > 0.5 && (d === 0 ? i === Math.round(eEff) : false));
     n.classList.toggle('row', b < 0.5);
+    n.classList.toggle('lab-l', nx > g.W / 2); // phones put the year beside the photo, towards the middle
     n.tabIndex = shown && nodeOpacity > 0.5 ? 0 : -1;
   });
 
