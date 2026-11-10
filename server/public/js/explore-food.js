@@ -9,6 +9,7 @@
 // a second teammate before it shows). Nothing here is written into the code.
 import { $, $$, fit, smart, reduced } from './lib.js';
 import { puppetHTML, STREET, KITCHEN, AUNTY } from './puppet.js';
+import { googleCardHTML } from './google-card.js';
 
 let S;   // { ctx, run, panel, showTab, showPlaceOnMap } from explore.js
 
@@ -178,11 +179,14 @@ function openShop(i, btn) {
     <h3>${esc(p.name)}</h3>
     ${text ? `<p>${esc(text)}</p>` : ''}
     ${g ? `<p class="fd-gline">★ ${g.rating.toFixed(1)} on Google from ${new Intl.NumberFormat('en-IN').format(g.count)} ratings${g.url ? ` · <a href="${esc(g.url)}" target="_blank" rel="noopener">Open in Google Maps</a>` : ''}</p>` : ''}
+    ${g ? '' : googleCardHTML({ name: p.name, city: S.run.c.name }, esc)}
     ${onMap ? '<button type="button" class="fd-map-btn">See it on the map</button>' : ''}`;
   const box = $('#fd').getBoundingClientRect(), r = btn.getBoundingClientRect();
   pop.style.left = `${Math.max(8, Math.min(r.left - box.left, box.width - 300))}px`;
   pop.style.top = `${Math.max(8, r.top - box.top + 40)}px`;
   pop.hidden = false;
+  // with Google's card inside, a note opened low on the screen moves up so all of it shows
+  pop.style.top = `${Math.max(8, Math.min(parseFloat(pop.style.top), box.height - pop.offsetHeight - 8))}px`;
   $('.fd-x', pop).addEventListener('click', closePop);
   $('.fd-map-btn', pop)?.addEventListener('click', () => S.showPlaceOnMap(p.id));
 }

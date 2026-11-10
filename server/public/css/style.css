@@ -1786,6 +1786,12 @@ body.is-night .fd-glow { opacity: 1; animation: fdGlow 3s ease-in-out infinite a
 .fd-gline { font-size: 13px !important; color: #6b5a4a; }
 .fd-gline a { color: inherit; }
 
+/* Google's own place card (rating, reviews), free embed: in a shop's note and a place's big card */
+.g-card { margin: 12px 0 0; border-radius: 12px; overflow: hidden; border: 1.5px solid #2a1d1230; background: #f4ead8; }
+.g-card iframe { display: block; width: 100%; height: 210px; border: 0; }
+.g-open { display: block; padding: 7px 10px; font: 700 12.5px/1.2 var(--font); color: #b5530a; }
+.fd-pop { max-height: calc(100% - 16px); overflow: auto; }
+
 /* a shop's note */
 .fd-pop { position: absolute; z-index: 4; width: min(300px, calc(100% - 16px)); background: #fffaf0; color: #1d1714; border: 2px solid #1d1714; border-radius: 14px;
   padding: 10px 14px 14px; box-shadow: 4px 4px 0 #1d1714; animation: fdPopIn .25s ease-out both; }
