@@ -1766,7 +1766,7 @@ body.is-night .fd-street .pp-part, body.is-night .fd-kit .pp-part { filter: brig
   background: radial-gradient(circle, #ffcf5a99, #ffb02e00 65%); opacity: 0; transition: opacity .6s; }
 body.is-night .fd-glow { opacity: 1; animation: fdGlow 3s ease-in-out infinite alternate; }
 @keyframes fdGlow { to { transform: translate(-50%, -50%) scale(1.15); } }
-.fd-board { position: absolute; z-index: 1; top: 64px; right: 3%; left: calc(3% + min(56%, (100% - 78px) * 572 / 719) + 24px); max-height: calc(100% - 64px - 200px); overflow: auto;
+.fd-board { position: absolute; z-index: 1; top: 64px; right: 3%; left: calc(3% + min(56%, (100% - 78px) * 572 / 719) + 24px); max-height: calc(100% - 64px - 250px); overflow: auto;
   padding: 12px 14px 14px; background: #fffaf0f0; border: 2px solid #1d1714; border-radius: 16px; box-shadow: 4px 4px 0 #1d1714; }
 .fd-board h3 { margin: 0 0 10px; font: 400 22px/1.1 var(--display); color: #1d1714; }
 .fd-shops { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1778,6 +1778,13 @@ body.is-night .fd-glow { opacity: 1; animation: fdGlow 3s ease-in-out infinite a
 .fd-aunty { position: absolute; z-index: 2; bottom: 10px; width: clamp(110px, 13vw, 160px); left: calc(3% + min(56%, (100% - 78px) * 572 / 719) + 12px); pointer-events: none;
   filter: drop-shadow(0 8px 6px #0005); }
 .fd-bazaar .fd-bubble { bottom: 24px; left: calc(3% + min(56%, (100% - 78px) * 572 / 719) + 12px + clamp(110px, 13vw, 160px) + 8px); }
+
+/* Google rating on a shop's board: small, after the name */
+.fd-stars { display: inline-block; margin-left: 4px; font: 700 12px/1 var(--font); color: #8a5a17; white-space: nowrap; }
+.fd-stars small { font-size: 11px; color: #6b5a4a; font-weight: 600; }
+.fd-gnote { margin: 8px 0 0; font-size: 11.5px; color: #6b5a4a; }
+.fd-gline { font-size: 13px !important; color: #6b5a4a; }
+.fd-gline a { color: inherit; }
 
 /* a shop's note */
 .fd-pop { position: absolute; z-index: 4; width: min(300px, calc(100% - 16px)); background: #fffaf0; color: #1d1714; border: 2px solid #1d1714; border-radius: 14px;

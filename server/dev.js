@@ -10,6 +10,7 @@ import { createApi } from './api/index.js';
 import { createExpressApp } from './express-app.js';
 import { makeSmsSender, makeGoogleVerifier } from './lib/providers.js';
 import { cloudinaryFromEnv } from './lib/cloudinary.js';
+import { googlePlacesFromEnv } from './lib/google-places.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const port = Number(process.env.PORT) || 3024;
@@ -25,6 +26,7 @@ const app = createExpressApp(createApi({
   db, sms, googleClientId, verifyGoogle: makeGoogleVerifier(googleClientId), adminSetupCode,
   adminEmails: process.env.ADMIN_EMAILS || '',
   cloudinary: cloudinaryFromEnv(),
+  googlePlaces: googlePlacesFromEnv(),
 }));
 app.listen(port, () => {
   console.log(`Virasat running at http://localhost:${port}   (editor page: /admin)`);

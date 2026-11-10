@@ -62,6 +62,24 @@ export async function renderFood(shared) {
   panel.addEventListener('pointerdown', away);
   run.onLeave = () => { document.removeEventListener('keydown', key, true); clearTimers(); };
   go(0, true);
+  if (shops.length) loadRatings(panel);
+}
+
+// Google's rating and number of ratings on each shop's board, small, once they arrive (only when the site has
+// a Google Places key). They come live from Google each visit; Google's name and a link go with them.
+async function loadRatings(panel) {
+  const r = await S.ctx.api(`/api/cities/${S.run.id}/ratings`);
+  if (!r.ok || !r.data.on || S.panel !== panel || !S.run.food) return;
+  const f = S.run.food, n = new Intl.NumberFormat('en-IN');
+  f.ratings = r.data.ratings;
+  let any = false;
+  $$('.fd-shop[data-shop]', panel).forEach((b) => {
+    const g = f.ratings[f.shops[Number(b.dataset.shop)]?.id];
+    if (!g) return;
+    any = true;
+    b.insertAdjacentHTML('beforeend', ` <span class="fd-stars" aria-label="Rated ${g.rating} out of 5 on Google by ${n.format(g.count)} people">★ ${g.rating.toFixed(1)} <small>(${n.format(g.count)})</small></span>`);
+  });
+  if (any) $('.fd-board', panel)?.insertAdjacentHTML('beforeend', '<p class="fd-gnote">★ Ratings from Google Maps</p>');
 }
 
 // ---------- the three scenes ----------
@@ -154,10 +172,12 @@ function openShop(i, btn) {
   S.ctx.sound?.tap();
   const text = p.description && !NOTE.test(p.description) ? p.description : '';
   const onMap = Number.isFinite(p.latitude) && Number.isFinite(p.longitude);
+  const g = S.run.food.ratings?.[p.id];
   pop.innerHTML = `<button type="button" class="fd-x" aria-label="Close">×</button>
     <p class="fd-kind">${esc(p.subcategory || 'Food')}</p>
     <h3>${esc(p.name)}</h3>
     ${text ? `<p>${esc(text)}</p>` : ''}
+    ${g ? `<p class="fd-gline">★ ${g.rating.toFixed(1)} on Google from ${new Intl.NumberFormat('en-IN').format(g.count)} ratings${g.url ? ` · <a href="${esc(g.url)}" target="_blank" rel="noopener">Open in Google Maps</a>` : ''}</p>` : ''}
     ${onMap ? '<button type="button" class="fd-map-btn">See it on the map</button>' : ''}`;
   const box = $('#fd').getBoundingClientRect(), r = btn.getBoundingClientRect();
   pop.style.left = `${Math.max(8, Math.min(r.left - box.left, box.width - 300))}px`;
