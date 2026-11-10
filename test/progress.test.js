@@ -76,3 +76,27 @@ test('looking up the answers first does not buy a perfect round: the first try c
   assert.equal(unchecked.body.score, 0, 'answers never checked in this round count as wrong');
 });
 
+
+test('games and learning pay once per real thing, and made-up refs earn nothing', async () => {
+  const you = await t.person('Meera');
+  await t.db.query("UPDATE facts SET status = 'verified'");
+  const fact = (await t.db.query("SELECT f.id FROM facts f JOIN sections s ON s.id = f.section_id WHERE s.city_id = 'udaipur' LIMIT 1")).rows[0].id;
+  const kolkataFact = (await t.db.query("SELECT f.id FROM facts f JOIN sections s ON s.id = f.section_id WHERE s.city_id = 'kolkata' LIMIT 1")).rows[0].id;
+  const act = (kind, ref, city = 'udaipur') => you('/api/progress/activity', { city, kind, ref });
+  assert.equal((await t.client()('/api/progress/activity', { city: 'udaipur', kind: 'game_marigold', ref: 'puzzle:1' })).status, 401);
+  assert.deepEqual((await act('game_marigold', 'puzzle:1')).body, { earned: 10, points: 10 });
+  assert.equal((await act('game_marigold', 'puzzle:1')).body.earned, 0, 'a marigold pays once');
+  assert.equal((await act('game_marigold', 'puzzle:1', 'kolkata')).body.earned, 10, 'each city is separate');
+  assert.equal((await act('game_marigold', 'puzzle:4')).status, 400);
+  assert.equal((await act('game_marigold', 'chess:1')).status, 400);
+  assert.equal((await act('free_points', 'x')).status, 400);
+  assert.equal((await act('learn_card', `f${fact}`)).body.earned, 2);
+  assert.equal((await act('learn_card', `f${kolkataFact}`)).status, 400, 'a fact of another city');
+  assert.equal((await act('learn_card', 'f999999')).status, 400);
+  assert.equal((await act('learn_place', `f${fact}`)).status, 400);
+  assert.equal((await act('learn_check', `f${fact}`)).body.earned, 5);
+  assert.equal((await act('learn_story', 'story')).body.earned, 20);
+  const d = (await you('/api/progress/activity/udaipur')).body;
+  assert.equal(d.points, 47);
+  assert.deepEqual(d.done.sort(), ['game_marigold:puzzle:1', `learn_card:f${fact}`, `learn_check:f${fact}`, 'learn_story:story'].sort());
+});

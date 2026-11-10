@@ -3,8 +3,9 @@
 //
 // The page is the city's map, edge to edge (redesigned 9 Nov from Jatin's sketch). Everything else floats over
 // it: down the left side, on a blurred strip of the map, a round Back button, a round Search button and a pill
-// menu (Map, Flashcards, Games, Food) where a glass circle slides to the open one, like iOS. Flashcards and Games
-// open as a panel over the map (/kolkata/explore#cards, #games), and so does Food (#food, explore-food.js).
+// menu (Map, Learn, Games, Food) where a glass circle slides to the open one, like iOS. Learn, Games and Food
+// open as a panel over the map (/kolkata/explore#learn, #games, #food). Learn (10 Nov, explore-learn.js) holds
+// the flashcards and the other ways to learn; old #cards links open it. Food is explore-food.js.
 //
 // The map: the city's outline drawn as a marigold thread that inks itself in, its lakes and river, and the
 // team's heritage places as pins (places.js does the pins, the list, a pin's small card and its big card).
@@ -12,7 +13,7 @@
 import { $, $$, clamp, reduced } from './lib.js';
 import { initPlaces, loadPlaces, placePins, showPlace, closePlace, isBare } from './places.js';
 import { fitCity, cityMapSVG, cityTilesHTML, mountTiles, streetMapOn, MAP_CREDIT } from './citymap.js';
-import { renderCards } from './explore-cards.js';
+import { renderLearn } from './explore-learn.js';
 import { renderGames } from './explore-games.js';
 import { renderFood } from './explore-food.js';
 import { mountSwitch } from './night.js';
@@ -23,6 +24,7 @@ let run = null;   // the open page: { id, c, places, history, tab, view, story: 
 // line icons for the menu (they take the text colour)
 const ICON = {
   map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  learn: '<path d="M12 6.5C10 5 6.8 4.5 3.5 5v13c3.3-.5 6.5 0 8.5 1.5 2-1.5 5.2-2 8.5-1.5V5c-3.3-.5-6.5 0-8.5 1.5z"/><path d="M12 6.5v13"/>',
   cards: '<rect x="3" y="7" width="13" height="14" rx="2.2"/><path d="M8 7V5.2A2.2 2.2 0 0 1 10.2 3h8.6A2.2 2.2 0 0 1 21 5.2v10.6a2.2 2.2 0 0 1-2.2 2.2H16"/>',
   games: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/>',
   food: '<path d="M3 12.5h18a9 9 0 0 1-18 0z"/><path d="M8 9c0-1.6 1.6-1.8 1.6-3.4M12.5 9c0-1.6 1.6-1.8 1.6-3.4"/>',
@@ -32,7 +34,7 @@ const ICON = {
 const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
 // the menu: more options can be added here later; each needs an icon and a panel renderer
-const TABS = [['map', 'Map'], ['cards', 'Flashcards'], ['games', 'Games'], ['food', 'Food']];
+const TABS = [['map', 'Map'], ['learn', 'Learn'], ['games', 'Games'], ['food', 'Food']];
 const MAX_ZOOM = 8;
 
 export function initExplore(shared) {
@@ -46,8 +48,10 @@ export const exploreIsOpen = () => !!run;
 export function openExplore(id, { fromCity = false } = {}) {
   const { CITIES, esc } = ctx, c = CITIES[id];
   if (!c) return;
-  const tab = TABS.some(([t]) => `#${t}` === location.hash) ? location.hash.slice(1) : 'map';
+  const asked = location.hash === '#cards' ? 'learn' : location.hash.slice(1);
+  const tab = TABS.some(([t]) => t === asked) ? asked : 'map';
   run = { id, c, places: [], history: null, tab: null, view: { z: 1, x: 0.5, y: 0.5 }, story: { outline: null, g: { mob: innerWidth < 720 }, place: null } };
+  if (location.hash === '#cards') run.learnAct = 'cards';
   const page = $('#explore');
   page.style.setProperty('--accent', c.accent);
   const back = fromCity ? `Back to ${c.name}'s letter` : 'Back to the street';
@@ -75,7 +79,7 @@ export function openExplore(id, { fromCity = false } = {}) {
       <aside class="place-list" id="placeList" hidden></aside>
       <aside class="place-card" id="placeCard" aria-live="polite" hidden></aside>
     </section>
-    <section class="ex-panel ex-cards-wrap" id="exPanel-cards" role="tabpanel" aria-labelledby="exTab-cards" hidden></section>
+    <section class="ex-panel ex-learn-wrap" id="exPanel-learn" role="tabpanel" aria-labelledby="exTab-learn" hidden></section>
     <section class="ex-panel ex-games-wrap" id="exPanel-games" role="tabpanel" aria-labelledby="exTab-games" hidden></section>
     <section class="ex-panel ex-food-wrap" id="exPanel-food" role="tabpanel" aria-labelledby="exTab-food" hidden></section>
     <div class="place-more" id="placeMore" hidden></div>
@@ -146,9 +150,10 @@ addEventListener('keydown', (e) => {
   else if (box && !box.hidden) { e.stopImmediatePropagation(); closeFind(); $('#exFindBtn').focus(); }
 }, true);
 
-// The menu. The map is always underneath; Flashcards and Games open over it. The address keeps the open
-// option (#cards, #games), so a link can open straight on the games.
+// The menu. The map is always underneath; Learn and Games open over it. The address keeps the open
+// option (#learn, #games), so a link can open straight on the games.
 function showTab(tab, byHand) {
+  if (tab === 'cards') { if (run) run.learnAct = 'cards'; tab = 'learn'; }   // the flashcards now live in Learn
   if (!run || run.tab === tab) return;
   run.onLeave?.();
   run.onLeave = run.onResize = null;
@@ -175,7 +180,7 @@ function showTab(tab, byHand) {
   if (first || tab === 'map') { layout(first); run.drawn = true; }
   if (tab === 'map') return;
   const shared = { ctx, run, panel: $(`#exPanel-${tab}`), showTab: (t) => showTab(t, true), showPlaceOnMap };
-  if (tab === 'cards') renderCards(shared);
+  if (tab === 'learn') renderLearn(shared);
   else if (tab === 'food') renderFood(shared);
   else renderGames(shared);
 }
@@ -363,7 +368,7 @@ function closeFind() {
   $('#exFindBtn').classList.remove('on');
 }
 
-// From another option (a shop in Food's bazaar): back to the map, then fly to that place.
+// From another option (a stop on Learn's place walk, a shop in Food's bazaar): back to the map, then fly to that place.
 function showPlaceOnMap(id) {
   showTab('map', true);
   const i = run.places.findIndex((p) => p.id === id);
