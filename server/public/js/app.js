@@ -5,6 +5,7 @@ import { stampHTML } from './stamps.js';
 import { initClasses, openJoin } from './classes.js';
 import { $, $$, sleep, clamp, esc, reduced, api } from './lib.js';
 import { makeSound } from './sound.js';
+import { initPoints, syncGuestPoints, noteTotal } from './points.js';
 import { initPassport, openJourney, openRecall, checkFading, openFadingRecall } from './passport.js';
 // City content comes from the database through the API (/api/cities), loaded in boot().
 let CITIES = {};
@@ -30,6 +31,7 @@ function markSeen(id) {
 
 // Show "+10 points" when the server says something earned points.
 function showEarned(r) {
+  if (r?.ok) noteTotal(r.data.points);
   if (r?.ok && r.data.stamp && state.city) toast(`${CITIES[state.city].name} stamp pressed into your passport!${r.data.earned > 0 ? ` +${r.data.earned} points` : ''}`);
   else if (r?.ok && r.data.earned > 0) toast(`+${r.data.earned} points · ${r.data.points} in total`);
 }
@@ -507,6 +509,7 @@ function openAuth(tab, reason) {
 function onAuthed(user, isNew) {
   state.user = user;
   renderHeader();
+  syncGuestPoints();
   window.google?.accounts?.id?.cancel();
   closeModal($('#authModal'));
   $('#checkpoint').hidden = true;
@@ -691,6 +694,7 @@ async function logout() {
   window.google?.accounts?.id?.disableAutoSelect();
   state.user = null;
   renderHeader();
+  syncGuestPoints();
   closeModal($('#journeyModal'));
   toast('Logged out. See you soon!');
 }
@@ -722,6 +726,7 @@ async function boot() {
   setupChrome();
   setupAuth();
   initCity({ state, CITIES, api, sound, esc, firstName, openAuth, showEarned, goToCity, goExplore, resetStreet, markSeen, sequenceDone });
+  initPoints({ state, api, toast });
   initExplore({ state, CITIES, api, esc, sound, onClose: leaveExplore });
   $('#skipBtn').onclick = speedUp;
   initPassport({ state, CITIES, openModal, closeModal, openAuth, logout, sound, showEarned, say });
