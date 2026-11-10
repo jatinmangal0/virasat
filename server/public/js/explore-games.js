@@ -9,7 +9,7 @@ import { $, $$, clamp, reduced, sleep } from './lib.js';
 import { cardsOf, toldPlaces, shuffle, pick, store } from './explore-data.js';
 import { earn, doneSet, pointsChip, POINTS } from './points.js';
 import { puppetHTML, GAJU } from './puppet.js';
-import { PUPPETS, KP, HANDS, KP_DEFS, kathputliSVG } from './kathputli.js';
+import { puppetsFor, KP, HANDS, KP_DEFS, kathputliSVG } from './kathputli.js';
 
 let S;   // { ctx, run, panel, showTab } from explore.js
 
@@ -130,7 +130,7 @@ function drawPuppets() {
       <h2 class="sr-only">Games about ${esc(S.run.c.name)}</h2>
       <ul class="kp-row">
         ${rooms.map((g, i) => {
-          const p = PUPPETS[i % PUPPETS.length], open = isOpen(g), won = wonOf(g).size;
+          const set = puppetsFor(S.run.id), p = set[i % set.length], open = isOpen(g), won = wonOf(g).size;
           return `<li class="kp-col" style="--i:${i}">
             <button class="kp-btn ${open ? '' : 'locked'}" data-game="${g.id}" aria-label="${esc(g.title)}. ${open ? `${won} of 3 marigolds won.` : 'Locked.'}">
               <span class="kp-fig"><span class="kp-sway">${strings}${kathputliSVG(p)}</span></span>

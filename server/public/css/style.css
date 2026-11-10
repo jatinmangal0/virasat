@@ -2265,6 +2265,7 @@ body.is-night .explore .place-legend .chip i { background: radial-gradient(circl
 .kp-fig { position: relative; display: block; width: min(100%, calc((83svh - 190px) * 140 / 268)); aspect-ratio: 140 / 268; }
 .kp-sway { position: absolute; inset: 0; transform-origin: 50% -70vh; animation: kpSway 4.6s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.7s); }
 .kp-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: transform .25s ease; }
+.kp-art { object-fit: contain; }
 .kp-string { position: absolute; width: 1.2px; height: 200vh; margin-left: -.6px; background: #e9dcc0b3; pointer-events: none; }
 .kp-label { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; min-width: min(100%, 130px); max-width: 100%;
   padding: 9px 14px; border: 1px solid #e2b24a; border-radius: 3px; background: #15110d; color: #f6ead2;
