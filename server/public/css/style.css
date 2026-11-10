@@ -474,8 +474,9 @@ a { color: inherit; }
 .nodes { position: absolute; inset: 0; pointer-events: none; }
 .node {
   --s: clamp(46px, 5vw, 64px); position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
-  border: 0; padding: 0; background: none; pointer-events: auto; transition: opacity .3s; will-change: transform;
+  border: 0; padding: 0; background: none; pointer-events: auto; transition: opacity .3s, width .35s, height .35s, margin .35s; will-change: transform;
 }
+.node.row { --s: clamp(56px, 7.5vw, 112px); } /* bigger photos while the events ride the wave (Jatin, 10 Nov) */
 .medal {
   display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
   background: radial-gradient(circle at 40% 35%, #fbf1d8, #e2cb9c); color: #3a2816;
@@ -602,7 +603,10 @@ a { color: inherit; }
   .element { right: auto; left: 84px; top: 10%; width: 46vw; transform: none; }
   .ev-ghost { display: none; }
   .node { --s: 42px; }
-  .node.row { --s: 38px; }
+  .node.row { --s: var(--row-s, 38px); } /* set in measureStory() from the space between events */
+  /* phones: the year sits beside the photo, on the side facing the middle, so stacked photos keep clear of it */
+  .node.row .node-year { top: 50%; left: calc(100% + 9px); transform: translateY(-50%); }
+  .node.row.lab-l .node-year { left: auto; right: calc(100% + 9px); }
   .story-head { top: 11%; }
   .node-year { font-size: 13px; }
   .node:not(.row) .node-year { display: none; }
