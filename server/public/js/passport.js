@@ -38,7 +38,8 @@ export async function openJourney() {
       <div><b>${esc(u.name)}</b><small>${esc(u.email || masked)}<br>Signed in with ${(u.via || []).map((v) => via[v]).join(', ') || '—'}${isNaN(joined) ? '' : ` · joined ${joined.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`}</small></div>
     </div>
     <div class="pp-points"><b>${Number(r.data.points || 0)}</b> points
-      <small>10 for each new city · 5 for each part of a letter you read · 10 for each correct answer on your best Seal the letter</small></div>
+      <small>Earned by opening cities, reading letters, sealing them, winning marigolds in games and learning.
+      <button type="button" class="pp-rules-link" data-pts-rules>How points work</button></small></div>
     <div class="pp-stamps">${Object.values(CITIES).map((c) => {
       const v = visits[c.id], q = quizzes[c.id], s = stamps[c.id];
       return `<div class="pp-slot ${s ? (s.due ? 'fading' : '') : 'empty'}">

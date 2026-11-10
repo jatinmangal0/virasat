@@ -7,10 +7,23 @@
 //   each correct answer on your best quiz   10 points   ref 'udaipur:<n>' for the n-th correct answer
 //   (and sealing a letter, 3 in 5 or better, presses the city's stamp into the passport: see passport.js)
 // Beating your best score earns only the difference; retaking a quiz you've already aced earns nothing.
+//
+// Games and learning (POST /api/progress/activity, one route for all of them):
+//   each marigold won in a game             10 points   ref '<city>:<game>:<n>', n = 1, 2, 3
+//   a flashcard learned ("Got it")           2 points   ref '<city>:f12' (fact) or '<city>:e4' (event)
+//   a right answer in a learning check       5 points   same refs as flashcards
+//   walking the whole story in order        20 points   ref '<city>:story'
+//   visiting a place on the places walk      3 points   ref '<city>:p7'
+// The server checks the thing is real (a game we have, a checked fact, event or place of that city), so
+// made-up refs earn nothing. Each still pays once, so playing again only pays for a marigold not won before.
 import { json, err } from './router.js';
 import { pressStamp } from './passport.js';
 
 export const POINTS = { cityVisit: 10, sectionRead: 5, quizAnswer: 10 };
+
+// Everything else that earns points. Learn activities are used by the Learn section on the Explore page.
+export const ACTIVITY_POINTS = { game_marigold: 10, learn_card: 2, learn_check: 5, learn_story: 20, learn_place: 3 };
+export const GAME_IDS = ['picture', 'memory', 'sort', 'puzzle'];
 
 export default function progress(r, { db }) {
   const cityExists = async (id) => (await db.query('SELECT 1 FROM cities WHERE id = $1 AND published', [String(id || '')])).rowCount > 0;
@@ -72,6 +85,45 @@ export default function progress(r, { db }) {
     const earned = await award(user.id, 'quiz_best', refs, POINTS.quizAnswer);
     const stamp = asked.length >= 3 && score / asked.length >= 0.6 ? await pressStamp(db, user.id, city) : false;
     return json(201, { score, total, earned, stamp, points: await totalPoints(user.id) });
+  });
+
+  // Is this ref something real that the kind can pay for? Returns the ledger ref, or null.
+  async function activityRef(city, kind, ref) {
+    ref = String(ref || '');
+    if (kind === 'game_marigold') {
+      const m = /^([a-z]+):([123])$/.exec(ref);
+      return m && GAME_IDS.includes(m[1]) ? `${city}:${ref}` : null;
+    }
+    if (kind === 'learn_story') return ref === 'story' ? `${city}:story` : null;
+    const m = /^([fep])(\d{1,9})$/.exec(ref);
+    if (!m) return null;
+    const id = Number(m[2]);
+    const sql = {
+      f: "SELECT 1 FROM facts f JOIN sections s ON s.id = f.section_id WHERE f.id = $1 AND s.city_id = $2 AND f.status = 'verified'",
+      e: "SELECT 1 FROM timeline_events WHERE id = $1 AND city_id = $2 AND status = 'verified'",
+      p: "SELECT 1 FROM heritage_places WHERE id = $1 AND city_id = $2 AND NOT hidden",
+    }[m[1]];
+    if (kind === 'learn_place' ? m[1] !== 'p' : m[1] === 'p') return null;
+    return (await db.query(sql, [id, city])).rowCount ? `${city}:${ref}` : null;
+  }
+
+  // body: { city, kind, ref }. Pays ACTIVITY_POINTS[kind] the first time, nothing after.
+  r.post('/api/progress/activity', { role: 'learner' }, async ({ user, body }) => {
+    const city = String(body.city || ''), kind = String(body.kind || '');
+    if (!(await cityExists(city))) return err(400, 'Unknown city.');
+    if (!Object.hasOwn(ACTIVITY_POINTS, kind)) return err(400, 'Unknown activity.');
+    const ref = await activityRef(city, kind, body.ref);
+    if (!ref) return err(400, 'Nothing to earn points for.');
+    const earned = await award(user.id, kind, [ref], ACTIVITY_POINTS[kind]);
+    return json(200, { earned, points: await totalPoints(user.id) });
+  });
+
+  // What has already paid in this city, as "kind:ref" (e.g. "game_marigold:puzzle:2"), so the page can show it.
+  r.get('/api/progress/activity/:city', { role: 'learner' }, async ({ user, params }) => {
+    const kinds = Object.keys(ACTIVITY_POINTS);
+    const rows = (await db.query('SELECT reason, ref FROM points_ledger WHERE user_id = $1 AND reason = ANY($2::text[]) AND ref LIKE $3',
+      [user.id, kinds, `${params.city.replace(/[%_\\]/g, '')}:%`])).rows;
+    return json(200, { points: await totalPoints(user.id), done: rows.map((x) => `${x.reason}:${x.ref.slice(params.city.length + 1)}`) });
   });
 
   r.get('/api/progress', { role: 'learner' }, async ({ user }) => {
