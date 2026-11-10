@@ -2038,3 +2038,25 @@ body:not(.is-night) :is(.ln-page, .ln-q) { box-shadow: 0 0 0 4px #d8a93b, 0 0 0 
 /* A refresh of a city or its Explore page (10 Nov 2026): the street stays hidden until that page is back,
    so it never flashes up first (theme-early.js adds the class, app.js takes it off). */
 html.deep-open main { visibility: hidden; }
+
+/* ---------- Explore map at night: a neon glow on the city's outline and the place pins (10 Nov 2026) ----------
+   Night only. Day mode keeps its usual map. The glow is a few stacked shadows of the line's own colour:
+   a pale hot core, then the colour, then a wide soft haze. */
+body.is-night .ex-map .ex-edge {
+  stroke: #ffcf5a; stroke-width: 3;
+  filter: drop-shadow(0 0 1.5px #fff3c4) drop-shadow(0 0 5px #ffb22e) drop-shadow(0 0 12px #ff9a1fcc) drop-shadow(0 0 26px #ff8a0077);
+}
+body.is-night .ex-map .ex-edge.street { stroke: #ffd36b; stroke-width: 3.2; }
+body.is-night .ex-map .pp::before,
+body.is-night .ex-map.street .pp::before {
+  background: radial-gradient(circle at 35% 35%, #fff 0 22%, var(--c) 40%);
+  box-shadow: 0 0 0 1.5px #fff8, 0 0 4px 1px var(--c), 0 0 10px 2px var(--c), 0 0 22px 4px color-mix(in srgb, var(--c) 55%, transparent);
+}
+body.is-night .ex-map .pp.big::before {
+  box-shadow: 0 0 0 2px #fff9, 0 0 5px 1px var(--c), 0 0 12px 3px var(--c), 0 0 26px 6px color-mix(in srgb, var(--c) 55%, transparent);
+}
+body.is-night .ex-map .pp-cluster {
+  border-color: #fff3c4;
+  box-shadow: 0 0 0 3px #f7b73366, 0 0 10px 2px #ffb22e, 0 0 24px 6px #ff9a1f88;
+}
+body.is-night .explore .place-legend .chip i { background: radial-gradient(circle, #fff 0 25%, var(--c) 55%); box-shadow: 0 0 4px 1px var(--c), 0 0 10px 2px var(--c); }
