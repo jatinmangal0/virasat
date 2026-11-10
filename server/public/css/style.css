@@ -2034,3 +2034,7 @@ body:not(.is-night) :is(.ln-page, .ln-q) { box-shadow: 0 0 0 4px #d8a93b, 0 0 0 
 /* the points chip in Learn's bar, readable in day and night until the shared .pts-chip style arrives */
 .ln-chip .pts-chip { border: 2px solid var(--ink); border-radius: 99px; background: #fff; color: var(--ink); padding: 5px 12px; font: 700 14px/1.2 var(--font); box-shadow: 0 3px 0 var(--ink); cursor: pointer; white-space: nowrap; }
 .ln-chip .pts-chip b { color: #8a5a17; }
+
+/* A refresh of a city or its Explore page (10 Nov 2026): the street stays hidden until that page is back,
+   so it never flashes up first (theme-early.js adds the class, app.js takes it off). */
+html.deep-open main { visibility: hidden; }
