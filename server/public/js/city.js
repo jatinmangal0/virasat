@@ -48,7 +48,11 @@ export function initCity(shared) {
     if ($('#city').classList.contains('locked')) askToOpen();
     else breakSeal(cur.my);
   });
-  $('#city').addEventListener('scroll', () => cur?.story && requestStoryFrame());
+  $('#city').addEventListener('scroll', () => {
+    if (!cur?.story) return;
+    requestStoryFrame();
+    try { sessionStorage.setItem(`virasat.cityY.${cur.id}`, String(Math.round($('#city').scrollTop))); } catch { /* fine */ }
+  }, { passive: true });
   addEventListener('resize', () => {
     if (cur?.opened) layoutAfterOpen();
     if (cur?.story && $('#evInfo')?.childElementCount) fitEntryOnPhone($('#evInfo'), $('#evMedia'), $('#cityBack'));
@@ -134,11 +138,76 @@ async function doveReady() {
 
 // ---------------------------------------------------------------- open a city
 export async function openCity(id, my, from = null) {
+  const { state } = ctx;
+  setUpCity(id, my);
+  const view = $('#city');
+  // The arch covers the whole screen well before its 2 s are up (the rest of its growth is off-screen), so the
+  // dove sets off at 0.5 s instead of after a blank pause; the arch finishes growing under it.
+  if (!reduced()) { archTo(id, from, 'open', 2000); await wait(500); }
+  if (my !== state.seq) return;
+  view.focus({ preventScroll: true });
+  drawTie();
+
+  try {
+    await deliver(my);
+  } catch { return; }
+  if (my !== state.seq) return;
+  await wait(1000);
+  if (my !== state.seq) return;
+  // The scroll is addressed to someone: it opens once the visitor has signed in (Google, or email).
+  if (state.user) return breakSeal(my);
+  lockScroll();
+}
+
+// Straight to the open letter and its timeline, with no walk, arch, dove or unrolling: for a refresh, the
+// browser's Back/Forward, and the round Back button on Explore. `at` is where to scroll to: a saved scroll
+// position, 'end' (the end of the timeline, where Explore was opened from), or nothing for the top.
+export function openCityNow(id, my, { at = null } = {}) {
+  const { state } = ctx;
+  setUpCity(id, my);
+  const view = $('#city');
+  archAnim++;                       // no arch is growing; never let an old one clip this view
+  view.style.clipPath = '';
+  $('#archFrame').innerHTML = '';
+  view.classList.remove('arriving');
+  view.classList.add('show-title');
+  view.focus({ preventScroll: true });
+  if (!state.user) { drawTie(); lockScroll(); return; }
+  // the seal is already broken, the twine already hangs from the roller to the timeline
+  $('#scroll').classList.add('broken');
+  $('#tie').style.opacity = '0';
+  const layer = $('#ropeLayer');
+  layer.style.display = '';
+  layer.innerHTML = twineSVG(threadWidth(), 'rope');
+  view.classList.add('opened');
+  $('#sheet').style.height = 'auto';
+  view.classList.remove('delivering');
+  cur.opened = true;
+  ctx.markSeen(id);
+  ctx.sequenceDone();
+  buildStory();
+  layoutAfterOpen();
+  watchSections();
+  const top = at === 'end' ? storyEnd() - view.clientHeight : Number(at) || 0;  // 'end': the timeline's last screen
+  view.scrollTop = Math.max(0, top);
+  requestStoryFrame();
+}
+
+function lockScroll() {
+  const view = $('#city');
+  view.classList.add('locked');
+  $('#openHint').textContent = 'Sign in to open your scroll';
+  $('#openHint').hidden = false;
+  askToOpen();
+}
+
+function setUpCity(id, my) {
   const { state, CITIES, esc } = ctx;
   const c = CITIES[id];
   state.city = id;
   const view = $('#city');
   cur = { id, c, my, opened: false };
+  try { sessionStorage.removeItem(`virasat.cityY.${id}`); } catch { /* fine */ }
   view.className = 'city delivering arriving';
   view.style.setProperty('--accent', c.accent);
   renderLetter(c);
@@ -165,25 +234,6 @@ export async function openCity(id, my, from = null) {
   view.scrollTop = 0;
   document.body.classList.add('locked');
   document.querySelector('main').inert = true;
-  // The arch covers the whole screen well before its 2 s are up (the rest of its growth is off-screen), so the
-  // dove sets off at 0.5 s instead of after a blank pause; the arch finishes growing under it.
-  if (!reduced()) { archTo(id, from, 'open', 2000); await wait(500); }
-  if (my !== state.seq) return;
-  view.focus({ preventScroll: true });
-  drawTie();
-
-  try {
-    await deliver(my);
-  } catch { return; }
-  if (my !== state.seq) return;
-  await wait(1000);
-  if (my !== state.seq) return;
-  // The scroll is addressed to someone: it opens once the visitor has signed in (Google, or email).
-  if (state.user) return breakSeal(my);
-  view.classList.add('locked');
-  $('#openHint').textContent = 'Sign in to open your scroll';
-  $('#openHint').hidden = false;
-  askToOpen();
 }
 
 function askToOpen() {
@@ -762,3 +812,7 @@ export async function closeCity() {
 }
 
 export const cityIsOpen = () => !$('#city').hidden;
+// Where the visitor last was on a city's letter and timeline in this tab (for a refresh), or null.
+export function savedCityY(id) {
+  try { const v = sessionStorage.getItem(`virasat.cityY.${id}`); return v === null ? null : Number(v); } catch { return null; }
+}

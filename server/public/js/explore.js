@@ -44,6 +44,21 @@ export function initExplore(shared) {
 }
 
 export const exploreIsOpen = () => !!run;
+export const exploreCity = () => run?.id || null;
+
+// The round Back button (and Escape) goes back one step: from Learn, Games or Food to the map, and from the
+// map to the city's timeline (app.js), never all the way to the street.
+export function exploreBack() {
+  if (!run) return;
+  const more = $('#placeMore');
+  if (more && !more.hidden) closePlace(true);       // a place's big card closes first
+  else if (run.tab !== 'map') showTab('map', true);
+  else ctx.onClose();
+}
+// The browser's Back/Forward between the map and an option (app.js's popstate).
+export function exploreShowTab(tab) {
+  if (run) showTab(TABS.some(([t]) => t === tab) || tab === 'cards' ? tab : 'map', false);
+}
 
 export function openExplore(id, { fromCity = false } = {}) {
   const { CITIES, esc } = ctx, c = CITIES[id];
@@ -54,7 +69,6 @@ export function openExplore(id, { fromCity = false } = {}) {
   if (location.hash === '#cards') run.learnAct = 'cards';
   const page = $('#explore');
   page.style.setProperty('--accent', c.accent);
-  const back = fromCity ? `Back to ${c.name}'s letter` : 'Back to the street';
   page.innerHTML = `
     <section class="ex-map-wrap" id="exPanel-map" role="tabpanel" aria-labelledby="exTab-map">
       <div class="ex-map" id="exMap">
@@ -85,7 +99,7 @@ export function openExplore(id, { fromCity = false } = {}) {
     <div class="place-more" id="placeMore" hidden></div>
     <div class="ex-rail-blur" aria-hidden="true"></div>
     <nav class="ex-rail" aria-label="Explore ${esc(c.name)}">
-      <button class="ex-round" id="exBack" type="button" aria-label="${esc(back)}" title="${esc(back)}">${svg('back')}</button>
+      <button class="ex-round" id="exBack" type="button">${svg('back')}</button>
       <div class="ex-search" role="search">
         <button class="ex-round" id="exFindBtn" type="button" aria-label="Find a place" title="Find a place" aria-expanded="false" aria-controls="exFindBox">${svg('find')}</button>
         <div class="ex-find-box" id="exFindBox" hidden>
@@ -102,7 +116,7 @@ export function openExplore(id, { fromCity = false } = {}) {
   page.hidden = false;
   page.scrollTop = 0;
   document.body.classList.add('locked');
-  $('#exBack').addEventListener('click', () => ctx.onClose());
+  $('#exBack').addEventListener('click', exploreBack);
   // the same day/night switch as the top bar and the city page (night.js); it sits in the top-right corner
   mountSwitch($('#exNight'));
   $$('.ex-tab', page).forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab, true)));
@@ -173,9 +187,19 @@ function showTab(tab, byHand) {
   $('#exPanel-map').inert = tab !== 'map';
   if (tab !== 'map') closePlace(true);
   if (byHand) {
-    history.replaceState(history.state, '', location.pathname + location.search + (tab === 'map' ? '' : `#${tab}`));
+    // Opening an option from the map adds a step to the browser's history, so the phone's Back returns to the map;
+    // moving between options swaps that step. Coming back to the map steps back over it.
+    const path = location.pathname + location.search, onTab = !!history.state?.exTab;
+    if (tab === 'map') {
+      if (onTab) history.back();
+      else history.replaceState(history.state, '', path);
+    } else if (onTab) history.replaceState(history.state, '', `${path}#${tab}`);
+    else history.pushState({ ...history.state, exTab: true }, '', `${path}#${tab}`);
     ctx.sound?.tap();
   }
+  const backLabel = tab === 'map' ? `Back to ${run.c.name}'s timeline` : 'Back to the map';
+  $('#exBack').setAttribute('aria-label', backLabel);
+  $('#exBack').title = backLabel;
   // the map is drawn first whatever opens, so it is there behind the panels
   if (first || tab === 'map') { layout(first); run.drawn = true; }
   if (tab === 'map') return;
