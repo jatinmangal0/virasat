@@ -25,9 +25,9 @@ import classes from './classes.js';
 import uploads from './uploads.js';
 import { makeAdminList } from './admin-list.js';
 
-export function createApi({ db, sms, verifyGoogle, googleClientId = '', secureCookies = false, adminSetupCode = '', allowDemoSms = true, cloudinary = null, adminEmails = '', adminListTtlMs = 60_000 }) {
+export function createApi({ db, sms, verifyGoogle, googleClientId = '', secureCookies = false, adminSetupCode = '', allowDemoSms = true, cloudinary = null, googlePlaces = null, adminEmails = '', adminListTtlMs = 60_000 }) {
   const applyAdminList = makeAdminList({ db, adminEmails, ttlMs: adminListTtlMs });
-  const deps = { db, sms, verifyGoogle, googleClientId, secureCookies, adminSetupCode, allowDemoSms, cloudinary, applyAdminList };
+  const deps = { db, sms, verifyGoogle, googleClientId, secureCookies, adminSetupCode, allowDemoSms, cloudinary, googlePlaces, applyAdminList };
   const router = createRouter();
   for (const area of [auth, content, progress, admin, places, passport, classes, uploads]) area(router, deps);
 

@@ -3,9 +3,9 @@
 //
 // The page is the city's map, edge to edge (redesigned 9 Nov from Jatin's sketch). Everything else floats over
 // it: down the left side, on a blurred strip of the map, a round Back button, a round Search button and a pill
-// menu (Map, Learn, Games) where a glass circle slides to the open one, like iOS. Learn and Games open as a
-// panel over the map (/kolkata/explore#learn, #games). Learn (10 Nov, explore-learn.js) holds the flashcards
-// and the other ways to learn; old #cards links open it.
+// menu (Map, Learn, Games, Food) where a glass circle slides to the open one, like iOS. Learn, Games and Food
+// open as a panel over the map (/kolkata/explore#learn, #games, #food). Learn (10 Nov, explore-learn.js) holds
+// the flashcards and the other ways to learn; old #cards links open it. Food is explore-food.js.
 //
 // The map: the city's outline drawn as a marigold thread that inks itself in, its lakes and river, and the
 // team's heritage places as pins (places.js does the pins, the list, a pin's small card and its big card).
@@ -15,6 +15,7 @@ import { initPlaces, loadPlaces, placePins, showPlace, closePlace, isBare } from
 import { fitCity, cityMapSVG, cityTilesHTML, mountTiles, streetMapOn, MAP_CREDIT } from './citymap.js';
 import { renderLearn } from './explore-learn.js';
 import { renderGames } from './explore-games.js';
+import { renderFood } from './explore-food.js';
 import { mountSwitch } from './night.js';
 
 let ctx;          // what app.js shares: state, CITIES, esc, sound, onClose
@@ -26,13 +27,14 @@ const ICON = {
   learn: '<path d="M12 6.5C10 5 6.8 4.5 3.5 5v13c3.3-.5 6.5 0 8.5 1.5 2-1.5 5.2-2 8.5-1.5V5c-3.3-.5-6.5 0-8.5 1.5z"/><path d="M12 6.5v13"/>',
   cards: '<rect x="3" y="7" width="13" height="14" rx="2.2"/><path d="M8 7V5.2A2.2 2.2 0 0 1 10.2 3h8.6A2.2 2.2 0 0 1 21 5.2v10.6a2.2 2.2 0 0 1-2.2 2.2H16"/>',
   games: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/>',
+  food: '<path d="M3 12.5h18a9 9 0 0 1-18 0z"/><path d="M8 9c0-1.6 1.6-1.8 1.6-3.4M12.5 9c0-1.6 1.6-1.8 1.6-3.4"/>',
   back: '<path d="M19 12H5M11 5l-7 7 7 7"/>',
   find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
 };
 const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
 // the menu: more options can be added here later; each needs an icon and a panel renderer
-const TABS = [['map', 'Map'], ['learn', 'Learn'], ['games', 'Games']];
+const TABS = [['map', 'Map'], ['learn', 'Learn'], ['games', 'Games'], ['food', 'Food']];
 const MAX_ZOOM = 8;
 
 export function initExplore(shared) {
@@ -42,6 +44,21 @@ export function initExplore(shared) {
 }
 
 export const exploreIsOpen = () => !!run;
+export const exploreCity = () => run?.id || null;
+
+// The round Back button (and Escape) goes back one step: from Learn, Games or Food to the map, and from the
+// map to the city's timeline (app.js), never all the way to the street.
+export function exploreBack() {
+  if (!run) return;
+  const more = $('#placeMore');
+  if (more && !more.hidden) closePlace(true);       // a place's big card closes first
+  else if (run.tab !== 'map') showTab('map', true);
+  else ctx.onClose();
+}
+// The browser's Back/Forward between the map and an option (app.js's popstate).
+export function exploreShowTab(tab) {
+  if (run) showTab(TABS.some(([t]) => t === tab) || tab === 'cards' ? tab : 'map', false);
+}
 
 export function openExplore(id, { fromCity = false } = {}) {
   const { CITIES, esc } = ctx, c = CITIES[id];
@@ -52,7 +69,6 @@ export function openExplore(id, { fromCity = false } = {}) {
   if (location.hash === '#cards') run.learnAct = 'cards';
   const page = $('#explore');
   page.style.setProperty('--accent', c.accent);
-  const back = fromCity ? `Back to ${c.name}'s letter` : 'Back to the street';
   page.innerHTML = `
     <section class="ex-map-wrap" id="exPanel-map" role="tabpanel" aria-labelledby="exTab-map">
       <div class="ex-map" id="exMap">
@@ -79,10 +95,11 @@ export function openExplore(id, { fromCity = false } = {}) {
     </section>
     <section class="ex-panel ex-learn-wrap" id="exPanel-learn" role="tabpanel" aria-labelledby="exTab-learn" hidden></section>
     <section class="ex-panel ex-games-wrap" id="exPanel-games" role="tabpanel" aria-labelledby="exTab-games" hidden></section>
+    <section class="ex-panel ex-food-wrap" id="exPanel-food" role="tabpanel" aria-labelledby="exTab-food" hidden></section>
     <div class="place-more" id="placeMore" hidden></div>
     <div class="ex-rail-blur" aria-hidden="true"></div>
     <nav class="ex-rail" aria-label="Explore ${esc(c.name)}">
-      <button class="ex-round" id="exBack" type="button" aria-label="${esc(back)}" title="${esc(back)}">${svg('back')}</button>
+      <button class="ex-round" id="exBack" type="button">${svg('back')}</button>
       <div class="ex-search" role="search">
         <button class="ex-round" id="exFindBtn" type="button" aria-label="Find a place" title="Find a place" aria-expanded="false" aria-controls="exFindBox">${svg('find')}</button>
         <div class="ex-find-box" id="exFindBox" hidden>
@@ -99,7 +116,7 @@ export function openExplore(id, { fromCity = false } = {}) {
   page.hidden = false;
   page.scrollTop = 0;
   document.body.classList.add('locked');
-  $('#exBack').addEventListener('click', () => ctx.onClose());
+  $('#exBack').addEventListener('click', exploreBack);
   // the same day/night switch as the top bar and the city page (night.js); it sits in the top-right corner
   mountSwitch($('#exNight'));
   $$('.ex-tab', page).forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab, true)));
@@ -170,14 +187,25 @@ function showTab(tab, byHand) {
   $('#exPanel-map').inert = tab !== 'map';
   if (tab !== 'map') closePlace(true);
   if (byHand) {
-    history.replaceState(history.state, '', location.pathname + location.search + (tab === 'map' ? '' : `#${tab}`));
+    // Opening an option from the map adds a step to the browser's history, so the phone's Back returns to the map;
+    // moving between options swaps that step. Coming back to the map steps back over it.
+    const path = location.pathname + location.search, onTab = !!history.state?.exTab;
+    if (tab === 'map') {
+      if (onTab) history.back();
+      else history.replaceState(history.state, '', path);
+    } else if (onTab) history.replaceState(history.state, '', `${path}#${tab}`);
+    else history.pushState({ ...history.state, exTab: true }, '', `${path}#${tab}`);
     ctx.sound?.tap();
   }
+  const backLabel = tab === 'map' ? `Back to ${run.c.name}'s timeline` : 'Back to the map';
+  $('#exBack').setAttribute('aria-label', backLabel);
+  $('#exBack').title = backLabel;
   // the map is drawn first whatever opens, so it is there behind the panels
   if (first || tab === 'map') { layout(first); run.drawn = true; }
   if (tab === 'map') return;
   const shared = { ctx, run, panel: $(`#exPanel-${tab}`), showTab: (t) => showTab(t, true), showPlaceOnMap };
   if (tab === 'learn') renderLearn(shared);
+  else if (tab === 'food') renderFood(shared);
   else renderGames(shared);
 }
 
@@ -364,14 +392,14 @@ function closeFind() {
   $('#exFindBtn').classList.remove('on');
 }
 
-// Zoom in on one place, light its pin and open its card.
-// From another option (a stop on Learn's place walk): back to the map, then fly to that place.
+// From another option (a stop on Learn's place walk, a shop in Food's bazaar): back to the map, then fly to that place.
 function showPlaceOnMap(id) {
   showTab('map', true);
   const i = run.places.findIndex((p) => p.id === id);
   if (i >= 0) requestAnimationFrame(() => flyToPlace(i));
 }
 
+// Zoom in on one place, light its pin and open its card.
 function flyToPlace(i) {
   const p = run.places[i];
   if (!p || !run.map) return;

@@ -1,6 +1,6 @@
 import { buildScene, grain, VB, GATES } from './scene.js';
-import { initCity, openCity, warmCity } from './city.js';
-import { initExplore, openExplore, closeExplore, exploreIsOpen } from './explore.js';
+import { initCity, openCity, openCityNow, savedCityY, warmCity } from './city.js';
+import { initExplore, openExplore, closeExplore, exploreIsOpen, exploreCity, exploreBack, exploreShowTab } from './explore.js';
 import { stampHTML } from './stamps.js';
 import { initClasses, openJoin } from './classes.js';
 import { $, $$, sleep, clamp, esc, reduced, api } from './lib.js';
@@ -181,7 +181,7 @@ function setupChrome() {
     if (e.key !== 'Escape') return;
     const m = $$('.modal').find((x) => !x.hidden);
     if (m) closeModal(m);
-    else if (exploreIsOpen()) leaveExplore();
+    else if (exploreIsOpen()) exploreBack();
     else if (!$('#city').hidden) $('#cityBack').click();
     else if (state.busy) cancelWalk();
     else closeDrawer();
@@ -399,22 +399,42 @@ const pathParts = () => location.pathname.replace(/^\/|\/$/g, '').split('/');
 const cityInPath = () => { const id = pathParts()[0]; return CITIES[id] ? id : null; };
 const exploreInPath = () => (pathParts()[1] === 'explore' ? cityInPath() : null);
 const HOME_TITLE = document.title;
-function setAddress(city, sub = '') {
+function setAddress(city, sub = '', extra = {}) {
   const path = (city ? `/${city}${sub ? `/${sub}` : ''}` : '/') + location.search;
-  if (location.pathname + location.search !== path) history.pushState({ city, sub }, '', path);
+  if (location.pathname + location.search !== path) history.pushState({ city, sub, ...extra }, '', path);
   document.title = city ? `${sub === 'explore' ? 'Explore ' : ''}${CITIES[city].name} · Virasat` : HOME_TITLE;
 }
+
+// A refresh (or the browser's Back/Forward into a page) goes straight back to that page: no walk, no dove.
+const navType = performance.getEntriesByType?.('navigation')?.[0]?.type || 'navigate';
+const returning = navType === 'reload' || navType === 'back_forward';
 
 // The Explore page opens over the city (from the end of its timeline) or over the street (a shared link).
 function goExplore(city) {
   if (!CITIES[city]) return;
-  setAddress(city, 'explore');
+  // fromCity marks that the page below this one in the browser's history is the city's letter
+  setAddress(city, 'explore', { fromCity: !$('#city').hidden });
   openExplore(city, { fromCity: !$('#city').hidden });
 }
+// Explore's round Back on the map (Escape too) goes back one step: to the city's timeline, never the street.
 function leaveExplore() {
+  const city = exploreCity();
+  // the city's letter is the page before this one: step back to it, so the browser's history stays a straight line
+  if (history.state?.fromCity && cityInPath() === city) { history.back(); return; }
   closeExplore();
-  const open = !$('#city').hidden ? state.city : null;
-  setAddress(open);
+  if (!city) { setAddress(null); return; }
+  history.replaceState({ city }, '', `/${city}${location.search}`);
+  document.title = `${CITIES[city].name} · Virasat`;
+  if ($('#city').hidden) showCityNow(city, 'end');
+}
+
+// Open a city's letter straight away, at the place the visitor left it (or at `fallback`).
+function showCityNow(city, fallback = null) {
+  if (!CITIES[city]) return;
+  const my = ++state.seq;
+  state.busy = false;
+  scene.running = false; // the street is hidden behind the city; let it rest
+  openCityNow(city, my, { at: savedCityY(city) ?? fallback });
 }
 
 async function goToCity(city, { quick = false } = {}) {
@@ -743,16 +763,24 @@ async function boot() {
   setTimeout(() => say(state.user ? `Namaste, ${firstName(state.user.name)}! Where shall we go?` : "Namaste! I'm Gaju. Where shall we go?", 0), 400);
   setTimeout(checkFading, 2600);
   // arriving on /udaipur (a shared link) walks straight into the city, in the short version
+  // A refresh (or Back/Forward) comes straight back to the page it was on: Explore with the same option open,
+  // or the city's letter at the same place. A shared link to a city still walks there with Gaju.
   const start = cityInPath(), startExplore = exploreInPath();
-  if (startExplore) setTimeout(() => openExplore(startExplore), 300);
+  if (startExplore) openExplore(startExplore);
+  else if (start && returning) showCityNow(start);
   else if (start) setTimeout(() => goToCity(start, { quick: true }), 500);
+  document.documentElement.classList.remove('deep-open');
   addEventListener('popstate', () => {
     const id = cityInPath(), ex = exploreInPath();
-    if (ex) { if (!exploreIsOpen()) openExplore(ex, { fromCity: !$('#city').hidden }); return; }
+    if (ex) {
+      if (!exploreIsOpen()) openExplore(ex, { fromCity: !$('#city').hidden });
+      else exploreShowTab(location.hash.slice(1) || 'map'); // Back from Games/Learn/Food lands on the map
+      return;
+    }
     if (exploreIsOpen()) closeExplore();
     if (!id && !$('#city').hidden) $('#cityBack').click();
     else if (!id && state.busy) cancelWalk(); // Back while Gaju is still walking to a gate
-    else if (id && $('#city').hidden) goToCity(id, { quick: true });
+    else if (id && $('#city').hidden) showCityNow(id, 'end');
   });
 }
 boot();

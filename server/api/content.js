@@ -11,6 +11,10 @@ export async function loadPublicCities(db) {
   const sections = (await db.query('SELECT * FROM sections ORDER BY sort_order, id')).rows;
   const facts = (await db.query(
     "SELECT id, section_id, title, body, source_url, image FROM facts WHERE status = 'verified' ORDER BY sort_order, id")).rows;
+  // a dish's traditional recipe, once a second teammate has checked it (Explore > Food)
+  const recipes = (await db.query(
+    "SELECT fact_id, ingredients, steps, told_by, source_url FROM recipes WHERE status = 'verified'")).rows;
+  const recipeOf = (id) => { const x = recipes.find((r) => r.fact_id === id); return x ? { ingredients: x.ingredients, steps: x.steps, from: x.told_by, src: x.source_url } : undefined; };
   const quiz = (await db.query(
     "SELECT id, city_id, question, options FROM quiz_questions WHERE status = 'verified' ORDER BY sort_order, id")).rows;
   const events = (await db.query(
@@ -22,7 +26,7 @@ export async function loadPublicCities(db) {
     letter: c.letter, quickFacts: c.quick_facts, sources: c.sources,
     sections: sections.filter((s) => s.city_id === c.id).map((s) => ({
       id: s.slug, label: s.label, icon: s.icon,
-      items: facts.filter((f) => f.section_id === s.id).map((f) => ({ id: f.id, title: f.title, text: f.body, src: f.source_url, image: f.image })),
+      items: facts.filter((f) => f.section_id === s.id).map((f) => ({ id: f.id, title: f.title, text: f.body, src: f.source_url, image: f.image, recipe: recipeOf(f.id) })),
     })),
     quiz: quiz.filter((q) => q.city_id === c.id).map((q) => ({ id: q.id, q: q.question, options: q.options })),
     timeline: events.filter((e) => e.city_id === c.id).map(publicEvent),

@@ -113,3 +113,8 @@ th { color: var(--ink-soft); font-weight: 600; }
 .photo-new img { border: 2px solid var(--brand); }
 .photo-note { font-size: 13.5px; margin: 6px 0; }
 .warn-note { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 6px 10px; }
+
+/* a dish's traditional recipe, under the dish in the Food section (Explore > Food) */
+.recipe-box { margin: 10px 0 0; padding: 10px 12px; border: 1.5px dashed var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.recipe-box > b { font-size: 14px; }
+.recipe-box p { margin: 6px 0 0; }
