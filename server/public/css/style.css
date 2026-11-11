@@ -2421,3 +2421,17 @@ body.is-night .topbar .icon-btn:hover { background: #ffffff14; }
 .kp-chip { position: absolute; z-index: 2; top: 18px; right: 96px; }
 @media (max-width: 720px) { .kp-chip { top: 14px; right: 84px; } }
 .kp-learn .kp-row { padding-bottom: 28px; }
+
+/* ---------- Every Explore section is full screen (11 Nov, Jatin) ----------
+   Learn, Games and Food fill the whole screen the way the Learn puppet stage does: no rounded box over the map,
+   the round Back/Search buttons and the section menu stay on the left over the page. The content starts to the
+   right of that menu and below the day/night switch. The puppet stage keeps its own rule above (inset 0, black). */
+.explore .ex-panel { inset: 0; width: auto; border-radius: 0; box-shadow: none; background: #1c1512;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  padding: 64px clamp(16px, 3vw, 40px) 16px calc(var(--rail-w) + clamp(8px, 2vw, 28px)); }
+body:not(.is-night) .explore .ex-panel { background: #f7eedb; box-shadow: none; }
+@media (max-width: 720px) {
+  .explore .ex-panel { inset: 0; border-radius: 0; padding: 58px 10px 10px calc(var(--rail-w) - 4px); }
+}
+/* Food draws its own scene edge to edge (it starts at the screen's corner, like the puppet stage) */
+.explore .ex-panel.ex-food-wrap { padding: 0; overflow: hidden; }
