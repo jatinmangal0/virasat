@@ -2282,11 +2282,11 @@ body.is-night .explore .place-legend .chip i { background: radial-gradient(circl
 .kp { position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; flex-direction: column; color: #f6ead2; }
 .kp-row { list-style: none; margin: 0; flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 250px);
   justify-content: center; align-items: start; gap: clamp(6px, 2.4vw, 40px);
-  padding: clamp(78px, 17vh, 160px) clamp(10px, 3vw, 40px) 40px calc(var(--rail-w) + 4px); }
+  padding: clamp(78px, 17vh, 160px) clamp(10px, 3vw, 40px) 16px calc(var(--rail-w) + 4px); }
 .kp-col { min-width: 0; display: flex; justify-content: center; }
 .kp-btn { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .kp-btn:focus-visible { outline: 2px solid #f6ead2; outline-offset: 6px; border-radius: 8px; }
-.kp-fig { position: relative; display: block; width: min(100%, calc((83svh - 190px) * 140 / 268)); aspect-ratio: 140 / 268; }
+.kp-fig { position: relative; display: block; width: min(100%, calc((83svh - 215px) * 140 / 268)); aspect-ratio: 140 / 268; }
 .kp-sway { position: absolute; inset: 0; transform-origin: 50% -70vh; animation: kpSway 4.6s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.7s); }
 .kp-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: transform .25s ease; }
 .kp-art { object-fit: contain; }
@@ -2300,7 +2300,16 @@ body.is-night .explore .place-legend .chip i { background: radial-gradient(circl
 .kp-btn.locked .kp-label { border-color: #f6ead255; color: #f6ead2aa; box-shadow: 0 0 0 3px #000; }
 .kp-btn.locked:hover .kp-label { background: #15110d; color: #f6ead2aa; }
 .kp-lock { font-size: .95em; letter-spacing: 0; }
-.kp-note { position: absolute; left: var(--rail-w); right: 12px; bottom: 16px; margin: 0; text-align: center; font-size: 15px; color: #f6ead2d9; min-height: 1.3em; }
+/* the bar under the puppets: marigolds won and what opens the next game (11 Nov) */
+.kp-bar { flex: none; display: flex; align-items: center; gap: 12px; align-self: center; max-width: min(820px, calc(100% - var(--rail-w) - 24px));
+  margin: 0 12px 18px calc(var(--rail-w) + 4px); padding: 10px 16px; border: 1px solid #e2b24a99; border-radius: 12px; background: #15110d;
+  color: #f6ead2; font-size: 15px; line-height: 1.35; }
+.kp-count { flex: none; padding: 3px 10px; border-radius: 99px; background: #e2b24a; color: #120d08; font-weight: 800; font-size: 14px; white-space: nowrap; }
+.kp-count b { color: #b5530a; }
+.kp-next b { color: #f7c744; }
+.kp-next small { color: #f6ead2b3; font-size: .9em; }
+.kp-bar.flash { animation: kpFlash .9s ease; }
+@keyframes kpFlash { 30% { border-color: #f7c744; box-shadow: 0 0 0 3px #f7c74466, 0 0 18px #f7c74455; } }
 /* coming down, one after another; each label shows once its puppet has landed */
 .kp.drop .kp-fig { animation: kpDrop 1.05s cubic-bezier(.3, .75, .35, 1.1) both; animation-delay: calc(var(--i) * .4s); }
 .kp.drop .kp-label { animation: kpLabel .4s ease both; animation-delay: calc(var(--i) * .4s + .9s); }
@@ -2308,18 +2317,19 @@ body.is-night .explore .place-legend .chip i { background: radial-gradient(circl
 @keyframes kpLabel { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes kpSway { from { transform: rotate(-.7deg); } to { transform: rotate(.7deg); } }
 @media (max-width: 720px) {
-  .kp-row { gap: 4px; padding: 82px 8px 40px calc(var(--rail-w) - 4px); }
+  .kp-row { gap: 4px; padding: 82px 8px 12px calc(var(--rail-w) - 4px); }
   .kp-fig { width: min(100%, calc((80svh - 200px) * 140 / 268)); }
   .kp-label { min-width: 0; width: 100%; margin-top: 10px; padding: 7px 3px; font-size: 10.5px; letter-spacing: .04em; gap: 3px; }
-  .kp-note { font-size: 13px; left: calc(var(--rail-w) - 4px); }
+  .kp-bar { margin: 0 8px 10px calc(var(--rail-w) - 4px); max-width: none; align-self: stretch; padding: 8px 10px; gap: 8px; font-size: 13px; }
+  .kp-count { font-size: 12.5px; padding: 2px 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .kp-sway, .kp.drop .kp-fig, .kp.drop .kp-label { animation: none; } .kp-svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .kp-sway, .kp.drop .kp-fig, .kp.drop .kp-label, .kp-bar.flash { animation: none; } .kp-svg { transition: none; } }
 /* phones held upright: two puppets a row, so they are big enough to see. The second row hangs from small
    wooden rods (the puppeteer's control bars) so its strings don't cross the puppets above. */
 @media (max-width: 560px) {
   .kp-row { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-columns: auto; align-content: start;
-    column-gap: 10px; row-gap: 12px; padding: 60px 12px 44px calc(var(--rail-w) - 2px); }
-  .kp-fig { width: min(100%, calc((50svh - 118px) * 140 / 268)); }
+    column-gap: 10px; row-gap: 12px; padding: 60px 12px 12px calc(var(--rail-w) - 2px); }
+  .kp-fig { width: min(100%, calc((50svh - 146px) * 140 / 268)); }
   .kp-col:nth-child(n+3) { position: relative; padding-top: 30px; clip-path: inset(0 -40px -80px -40px); }
   .kp-col:nth-child(n+3)::before { content: ''; position: absolute; top: 2px; left: 50%; width: min(86%, 150px); height: 7px; transform: translateX(-50%);
     border-radius: 4px; background: linear-gradient(#a8743d, #5e3a1a); box-shadow: inset 0 0 0 1px #2a170a; }
