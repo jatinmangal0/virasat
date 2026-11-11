@@ -9,6 +9,7 @@ import { $, $$, clamp, reduced, sleep } from './lib.js';
 import { cardsOf, toldPlaces, shuffle, pick, store } from './explore-data.js';
 import { earn, doneSet, pointsChip, POINTS } from './points.js';
 import { puppetHTML, GAJU } from './puppet.js';
+import { puppetsFor, KP, HANDS, KP_DEFS, kathputliSVG } from './kathputli.js';
 
 let S;   // { ctx, run, panel, showTab } from explore.js
 
@@ -108,7 +109,66 @@ const pc = (v) => `${v / 10}%`;
 const pcy = (v) => `${((v - VIEW.y) / VIEW.h) * 100}%`;
 const pch = (v) => `${(v / VIEW.h) * 100}%`;
 
-function drawHub({ walkFrom = null } = {}) {
+// The Games screen (10 Nov, Jatin): a black stage where four kathputli puppets come down on their strings, one
+// after another (woman, man, woman, man), each with its game's name on a label under its feet. Tap a puppet
+// or its label to play. The haveli (drawHouse, below) is kept in the code but not shown for now.
+const PICKER = 'puppets';
+function drawHub(opts = {}) { return PICKER === 'house' ? drawHouse(opts) : drawPuppets(); }
+
+function drawPuppets() {
+  const { esc } = S.ctx;
+  S.run.game = null;
+  const rooms = roomsOf();
+  if (!rooms.length) { S.panel.innerHTML = `<p class="ex-note">${esc(S.run.c.name)}'s games open once a few more facts are checked.</p>`; return; }
+  // they come down the first time Games opens on this visit; coming back from a game they are already there
+  const drop = !S.run.kpSeen && !reduced();
+  S.run.kpSeen = true;
+  const strings = HANDS.map(([x, y]) => `<i class="kp-string" style="left:${(x / KP.w) * 100}%;bottom:${100 - (y / KP.h) * 100}%"></i>`).join('');
+  S.panel.innerHTML = `
+    <div class="kp ${drop ? 'drop' : ''}">
+      ${KP_DEFS}
+      <h2 class="sr-only">Games about ${esc(S.run.c.name)}</h2>
+      <ul class="kp-row">
+        ${rooms.map((g, i) => {
+          const set = puppetsFor(S.run.id), p = set[i % set.length], open = isOpen(g), won = wonOf(g).size;
+          return `<li class="kp-col" style="--i:${i}">
+            <button class="kp-btn ${open ? '' : 'locked'}" data-game="${g.id}" aria-label="${esc(g.title)}. ${open ? `${won} of 3 marigolds won.` : 'Locked.'}">
+              <span class="kp-fig"><span class="kp-sway">${strings}${kathputliSVG(p)}</span></span>
+              <span class="kp-label">${open ? '' : '<span class="kp-lock" aria-hidden="true">🔒</span>'}${esc(g.title)}</span>
+            </button>
+          </li>`;
+        }).join('')}
+      </ul>
+      <div class="kp-bar" id="kpBar" aria-live="polite">${nextBar()}</div>
+    </div>
+    <p class="sr-only" id="ptsLive" aria-live="polite"></p>`;
+  $$('.kp-btn', S.panel).forEach((b) => b.addEventListener('click', () => {
+    S.ctx.sound?.tap();
+    const g = GAMES.find((x) => x.id === b.dataset.game), i = rooms.indexOf(g);
+    if (isOpen(g)) return start(g);
+    // a locked puppet: the bar says what opens this one, and flashes so the eye finds it
+    const bar = $('#kpBar');
+    bar.innerHTML = nextBar(g);
+    bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
+  }));
+}
+
+// The bar under the puppets (11 Nov, Jatin: "a bar ... where it shows what people want for unlocking next
+// level"): the marigolds won so far, and what opens the next locked game, with that game's first goal.
+// Given a locked game, it explains that one instead.
+function nextBar(target = null) {
+  const { esc } = S.ctx, rooms = roomsOf();
+  const total = rooms.reduce((n, g) => n + wonOf(g).size, 0);
+  const g = target || rooms.find((x) => !isOpen(x));
+  const count = `<span class="kp-count" aria-label="${total} of ${rooms.length * 3} marigolds won"><b aria-hidden="true">✿</b> ${total}/${rooms.length * 3}</span>`;
+  if (!g) return `${count}<span class="kp-next">All games are open. Win every marigold for <b>${POINTS.game_marigold} points</b> each!</span>`;
+  const prev = rooms[rooms.indexOf(g) - 1];
+  const t = prev.goals()[0].text, goal = /^\d/.test(t) ? `get ${t}` : t[0].toLowerCase() + t.slice(1);
+  const chain = isOpen(prev) ? '' : ` <small>(${esc(prev.title)} opens first.)</small>`;
+  return `${count}<span class="kp-next"><span aria-hidden="true">🔒</span> To open <b>${esc(g.title)}</b>: win a marigold in <b>${esc(prev.title)}</b>, ${esc(goal)}.${chain}</span>`;
+}
+
+function drawHouse({ walkFrom = null } = {}) {
   const { esc } = S.ctx;
   S.run.game = null;
   const rooms = roomsOf();
@@ -455,7 +515,7 @@ function start(g) {
   const goals = g.goals();
   S.panel.innerHTML = `
     <div class="gm-bar">
-      <button class="post-back gm-back" id="gmBack">← The house</button>
+      <button class="post-back gm-back" id="gmBack">← ${PICKER === 'house' ? 'The house' : 'All games'}</button>
       <h2><span aria-hidden="true">${g.icon}</span> ${esc(g.title)}</h2>
       <div class="gm-right">
         <ol class="gm-goals" aria-label="Marigolds">${goals.map((x, k) => `<li class="${wonOf(g).has(k + 1) ? 'had' : ''}" title="${esc(x.text)}"><b aria-hidden="true">✿</b><small>${esc(x.short)}</small><span class="sr-only">${esc(x.text)}</span></li>`).join('')}</ol>
@@ -504,18 +564,18 @@ function finish(g, score, round, { lowerIsBetter = false, line = '', next = null
       <h3>${g.max ? `${score} of ${g.max}` : score} ${esc(g.unit)}</h3>
       <p>${esc(line)}${g.id === 'puzzle' ? '' : better && old != null ? ' A new best!' : old != null ? ` Your best is ${old}${g.max ? ` of ${g.max}` : ''}.` : ''}</p>
       <p class="gm-earned">${round.earned ? `<b>+${round.earned} points</b> for new marigolds.` : flowers ? 'You had already won these marigolds, so no new points this time.' : 'No marigold this time. Have another go!'}</p>
-      ${opened ? `<p class="gm-opened">🔓 The <b>${esc(opened.room)}</b> is now open: ${esc(opened.title)}.</p>` : ''}
+      ${opened ? (PICKER === 'house' ? `<p class="gm-opened">🔓 The <b>${esc(opened.room)}</b> is now open: ${esc(opened.title)}.</p>` : `<p class="gm-opened">🔓 <b>${esc(opened.title)}</b> is now open.</p>`) : ''}
       <div class="gm-end-btns">
         ${next ? `<button class="btn primary" id="gmNext">${esc(next.label)}</button>` : ''}
-        ${opened ? `<button class="btn ${next ? '' : 'primary'}" id="gmUp">Go to the ${esc(opened.room)}</button>` : ''}
+        ${opened ? `<button class="btn ${next ? '' : 'primary'}" id="gmUp">${PICKER === 'house' ? `Go to the ${esc(opened.room)}` : `Play ${esc(opened.title)}`}</button>` : ''}
         <button class="btn ${next || opened ? '' : 'primary'}" id="gmAgain">Play again</button>
-        <button class="btn" id="gmHub">Back to the house</button>
+        <button class="btn" id="gmHub">${PICKER === 'house' ? 'Back to the house' : 'All games'}</button>
       </div>
     </div>`;
   if (flowers) sound?.thunk();
   $('#gmScore').textContent = '';
   $('#gmNext')?.addEventListener('click', next?.run);
-  $('#gmUp')?.addEventListener('click', () => { S.run.houseRoom = opened.id; drawHub({ walkFrom: g }); });
+  $('#gmUp')?.addEventListener('click', () => { S.run.houseRoom = opened.id; if (PICKER === 'house') drawHub({ walkFrom: g }); else start(opened); });
   $('#gmAgain').addEventListener('click', () => start(g));
   $('#gmHub').addEventListener('click', () => drawHub());
   ($('#gmNext') || $('#gmUp') || $('#gmAgain')).focus({ preventScroll: true });
