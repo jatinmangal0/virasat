@@ -197,21 +197,8 @@ function renderLogin() {
       <h1>Editor log in</h1>
       <div id="googleSlot" style="margin:12px 0 4px"></div>
       <p class="muted" id="googleNote" hidden>Admins on the admin email list: use "Sign in with Google" with that address.</p>
-      <p class="muted">Or use the email and password of your Virasat account. If you signed up with a phone number,
-        log in on <a href="/">the website</a> first and then come back here.</p>
-      <form id="login">
-        <label for="em">Email</label><input id="em" type="email" autocomplete="email" required>
-        <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
-        <p class="form-error" id="loginErr"></p>
-        <button class="btn primary">Log in</button>
-      </form>
+      <p class="muted">Or sign in on <a href="/">the website</a> with an emailed code (or your phone), then come back here.</p>
     </div>`;
-  $('#login').onsubmit = async (e) => {
-    e.preventDefault();
-    const r = await api('/api/auth/login', { email: $('#em').value, password: $('#pw').value });
-    if (!r.ok) { $('#loginErr').textContent = r.data.error; return; }
-    boot();
-  };
   googleButton();
 }
 

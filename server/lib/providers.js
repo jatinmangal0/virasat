@@ -28,6 +28,33 @@ export function makeSmsSender(env = process.env) {
   };
 }
 
+// Email: real delivery through Resend (resend.com) when RESEND_API_KEY and EMAIL_FROM are set, e.g.
+// EMAIL_FROM="Virasat <login@virasatinfo.in>" (the domain must be verified in Resend first).
+// Without them: demo mode, like SMS. The code is logged and returned to the browser, so the live site
+// switches email sign-in off until the key is added (see api/index.js).
+export function makeMailer(env = process.env) {
+  const { RESEND_API_KEY: key, EMAIL_FROM: from } = env;
+  if (key && from) {
+    return {
+      mode: 'live',
+      async send(to, subject, text) {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from, to: [to], subject, text }),
+        });
+        if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      },
+    };
+  }
+  return {
+    mode: 'demo',
+    async send(to, subject, text) {
+      console.log(`[virasat] demo email to ${to}: ${text}`);
+    },
+  };
+}
+
 // Google: the browser gets an ID token from Google Identity Services; we ask Google to
 // check it and confirm it was issued for our client ID.
 export function makeGoogleVerifier(clientId) {

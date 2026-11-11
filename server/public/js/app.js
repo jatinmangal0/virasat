@@ -522,21 +522,28 @@ function closeModal(m) {
   if ($('#city').hidden) document.body.classList.remove('locked');
 }
 
-function setAuthTab(tab) {
+function setAuthTab(tab, signupTitle) {
   $$('#authModal .tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === tab));
   $$('#authModal .pane').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
   $('#authError').textContent = '';
-  $('#authTitle').textContent = tab === 'signup' ? 'Sign your passport' : 'Welcome back';
+  if (signupTitle !== undefined) $('#authTitle').textContent = signupTitle ? 'Sign your passport' : 'Welcome back';
 }
 
 // Google is the main way in; email (and phone, where it is switched on) are below it.
 function openAuth(tab, reason) {
   // the live site has no real SMS yet, so phone login is switched off there (smsMode 'off')
   const phoneOn = state.config.smsMode !== 'off';
+  // email sign-in mails a code; it stays off on the live site until a mailer is set up (emailMode 'off')
+  const emailOn = state.config.emailMode !== 'off';
   $('#authModal .tab[data-tab="phone"]').hidden = !phoneOn;
+  $('#authModal .tab[data-tab="login"]').hidden = !emailOn;
+  $('#authModal .tabs').hidden = !phoneOn && !emailOn;
+  const signupTitle = tab === 'signup';
+  if (tab === 'signup') tab = 'login';
   if (!tab) tab = phoneOn && !state.config.googleClientId ? 'phone' : 'login';
   if (tab === 'phone' && !phoneOn) tab = 'login';
-  setAuthTab(tab === 'signup' ? 'signup' : tab === 'login' ? 'login' : 'phone');
+  if (tab === 'login' && !emailOn) tab = phoneOn ? 'phone' : 'none';
+  setAuthTab(tab, signupTitle);
   $('#authSub').textContent = reason || 'Sign your passport and Virasat keeps your stamps, seals and points on any device.';
   openModal($('#authModal'));
   renderGoogle({ oneTap: true });
@@ -570,105 +577,102 @@ function setupAuth() {
   $$('[data-auth]').forEach((b) => b.addEventListener('click', () => openAuth(b.dataset.auth)));
   const err = (m) => { $('#authError').textContent = m || ''; };
 
-  $('#loginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const f = e.currentTarget, fd = new FormData(f);
-    busyBtn(f, true);
-    const r = await api('/api/auth/login', { email: fd.get('email'), password: fd.get('password') });
-    busyBtn(f, false);
-    if (!r.ok) return err(r.data.error);
-    f.reset();
-    onAuthed(r.data.user, false);
+  // Phone and email both sign in with a 6-digit code: one flow drives both forms.
+  const phoneFlow = codeFlow($('#phoneForm'), {
+    request: (raw) => api('/api/auth/otp/request', { phone: raw }),
+    verify: (to, code, name) => api('/api/auth/otp/verify', { phone: to, code, name }),
+    sentTo: (d) => d.phone,
+    onCode: (c) => showSms(c),
+    done: () => hideSms(),
+  });
+  codeFlow($('#emailForm'), {
+    request: (raw) => api('/api/auth/email/request', { email: raw }),
+    verify: (to, code, name) => api('/api/auth/email/verify', { email: to, code, name }),
+    sentTo: (d) => d.email,
+    // only on your own computer (demo mailer): the code comes back so the form can be tried without email
+    onCode: (c) => err(`Demo code (no email is sent on this computer): ${c}`),
   });
 
-  $('#signupForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const f = e.currentTarget, fd = new FormData(f);
-    busyBtn(f, true);
-    const r = await api('/api/auth/signup', { name: fd.get('name'), email: fd.get('email'), password: fd.get('password') });
-    busyBtn(f, false);
-    if (!r.ok) return err(r.data.error);
-    f.reset();
-    onAuthed(r.data.user, true);
-  });
-
-  // phone + OTP
-  const form = $('#phoneForm'), boxes = $$('#otpBoxes input');
-  let phone = null, isNew = false, timer;
-  const stepTo = (s) => $$('.step', form).forEach((x) => { x.hidden = x.dataset.step !== s; });
-  const code = () => boxes.map((b) => b.value).join('');
-  const fillCode = (c) => { boxes.forEach((b, k) => { b.value = c[k] || ''; }); boxes[Math.min(c.length, 5)].focus(); };
-  const startTimer = (secs) => {
-    const btn = $('#resendBtn'), lab = $('#resendTimer');
-    btn.disabled = true;
-    clearInterval(timer);
-    let left = secs;
-    const tick = () => {
-      lab.textContent = left > 0 ? `in ${left}s` : '';
-      if (left <= 0) { btn.disabled = false; clearInterval(timer); }
-      left--;
+  function codeFlow(form, opts) {
+    const boxes = $$('[data-boxes] input', form), nameIn = form.querySelector('[name=name]');
+    let to = null, isNew = false, timer;
+    const stepTo = (s) => $$('.step', form).forEach((x) => { x.hidden = x.dataset.step !== s; });
+    const code = () => boxes.map((b) => b.value).join('');
+    const fillCode = (c) => { boxes.forEach((b, k) => { b.value = c[k] || ''; }); boxes[Math.min(c.length, 5)].focus(); };
+    const startTimer = (secs) => {
+      const btn = form.querySelector('[data-resend]'), lab = form.querySelector('[data-timer]');
+      btn.disabled = true;
+      clearInterval(timer);
+      let left = secs;
+      const tick = () => {
+        lab.textContent = left > 0 ? `in ${left}s` : '';
+        if (left <= 0) { btn.disabled = false; clearInterval(timer); }
+        left--;
+      };
+      tick();
+      timer = setInterval(tick, 1000);
     };
-    tick();
-    timer = setInterval(tick, 1000);
-  };
-  const request = async (raw) => {
-    const r = await api('/api/auth/otp/request', { phone: raw });
-    if (!r.ok) { err(r.data.error); return false; }
-    phone = r.data.phone; isNew = r.data.isNew;
-    $('#sentTo').textContent = phone;
-    form.querySelector('.new-name').hidden = !isNew;
-    stepTo('code');
-    fillCode('');
-    startTimer(r.data.resendIn || 30);
-    err('');
-    if (r.data.demoCode) showSms(r.data.demoCode);
-    return true;
-  };
-  const ready = () => code().length === 6 && (!isNew || form.querySelector('[name=name]').value.trim());
-  const verify = async () => {
-    const c = code();
-    if (c.length !== 6) return err('Enter all 6 digits.');
-    const name = form.querySelector('[name=name]').value;
-    if (isNew && !name.trim()) { form.querySelector('[name=name]').focus(); return err('Tell us your name so Gaju knows what to call you.'); }
-    busyBtn(form, true);
-    const r = await api('/api/auth/otp/verify', { phone, code: c, name });
-    busyBtn(form, false);
-    if (!r.ok) {
-      err(r.data.error);
-      $('#otpBoxes').classList.remove('shake'); void $('#otpBoxes').offsetWidth; $('#otpBoxes').classList.add('shake');
-      return;
-    }
-    hideSms();
-    stepTo('number');
-    form.reset();
-    onAuthed(r.data.user, r.status === 201);
-  };
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!form.querySelector('[data-step=number]').hidden) {
+    const ready = () => code().length === 6 && (!isNew || nameIn.value.trim());
+    const request = async (raw) => {
+      const r = await opts.request(raw);
+      if (!r.ok) { err(r.data.error); return false; }
+      to = opts.sentTo(r.data); isNew = r.data.isNew;
+      form.querySelector('[data-sent-to]').textContent = to;
+      form.querySelector('.new-name').hidden = !isNew;
+      stepTo('code');
+      fillCode('');
+      startTimer(r.data.resendIn || 30);
+      err('');
+      if (r.data.demoCode) opts.onCode?.(r.data.demoCode);
+      return true;
+    };
+    const verify = async () => {
+      const c = code();
+      if (c.length !== 6) return err('Enter all 6 digits.');
+      const name = nameIn.value;
+      if (isNew && !name.trim()) { nameIn.focus(); return err('Tell us your name so Gaju knows what to call you.'); }
       busyBtn(form, true);
-      await request(form.querySelector('[name=phone]').value);
+      const r = await opts.verify(to, c, name);
       busyBtn(form, false);
-    } else verify();
-  });
-  $('#changeNum').onclick = () => { stepTo('number'); err(''); hideSms(); form.querySelector('[name=phone]').focus(); };
-  $('#resendBtn').onclick = () => request(phone);
-  boxes.forEach((b, k) => {
-    b.addEventListener('input', () => {
-      const d = b.value.replace(/\D/g, '');
-      if (d.length > 1) { fillCode(d.slice(0, 6)); } else { b.value = d; if (d && k < 5) boxes[k + 1].focus(); }
-      if (ready()) verify();
+      const bx = form.querySelector('[data-boxes]');
+      if (!r.ok) {
+        err(r.data.error);
+        bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake');
+        return;
+      }
+      opts.done?.();
+      stepTo('number');
+      form.reset();
+      onAuthed(r.data.user, r.status === 201);
+    };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form.querySelector('[data-step=number]').hidden) {
+        busyBtn(form, true);
+        await request(form.querySelector('[data-step=number] input').value);
+        busyBtn(form, false);
+      } else verify();
     });
-    b.addEventListener('keydown', (e) => {
-      if (e.key === 'Backspace' && !b.value && k > 0) boxes[k - 1].focus();
-      if (e.key === 'ArrowLeft' && k > 0) boxes[k - 1].focus();
-      if (e.key === 'ArrowRight' && k < 5) boxes[k + 1].focus();
+    form.querySelector('[data-change]').onclick = () => { stepTo('number'); err(''); opts.done?.(); form.querySelector('[data-step=number] input').focus(); };
+    form.querySelector('[data-resend]').onclick = () => request(to);
+    boxes.forEach((b, k) => {
+      b.addEventListener('input', () => {
+        const d = b.value.replace(/\D/g, '');
+        if (d.length > 1) { fillCode(d.slice(0, 6)); } else { b.value = d; if (d && k < 5) boxes[k + 1].focus(); }
+        if (ready()) verify();
+      });
+      b.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !b.value && k > 0) boxes[k - 1].focus();
+        if (e.key === 'ArrowLeft' && k > 0) boxes[k - 1].focus();
+        if (e.key === 'ArrowRight' && k < 5) boxes[k + 1].focus();
+      });
+      b.addEventListener('paste', (e) => {
+        const d = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+        if (d) { e.preventDefault(); fillCode(d); if (ready()) verify(); }
+      });
     });
-    b.addEventListener('paste', (e) => {
-      const d = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
-      if (d) { e.preventDefault(); fillCode(d); if (ready()) verify(); }
-    });
-  });
+    return { fill: fillCode, ready, verify, nameIn };
+  }
 
   let smsTimer;
   function showSms(c) {
@@ -676,8 +680,8 @@ function setupAuth() {
     $('#smsBody').innerHTML = `<b>${c}</b> is your Virasat login code. It expires in 5 minutes. <small>(Tap to fill)</small>`;
     s.hidden = false;
     s.onclick = () => {
-      fillCode(c); hideSms();
-      if (ready()) verify(); else form.querySelector('[name=name]').focus();
+      phoneFlow.fill(c); hideSms();
+      if (phoneFlow.ready()) phoneFlow.verify(); else phoneFlow.nameIn.focus();
     };
     clearTimeout(smsTimer);
     smsTimer = setTimeout(hideSms, 15000);
@@ -694,7 +698,7 @@ let gisLoaded = null;
 function renderGoogle({ oneTap = false } = {}) {
   const id = state.config.googleClientId;
   // No Google client ID yet: hide the button rather than offer one that only shows an error.
-  $('#authModal .or').hidden = !id;
+  $('#authModal .or').hidden = !id || $('#authModal .tabs').hidden;
   if (!id) { $('#googleFallback').hidden = true; return; }
   gisLoaded ||= new Promise((res, rej) => {
     const s = document.createElement('script');

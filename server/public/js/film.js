@@ -10,8 +10,9 @@
 // It starts loading, hidden, the moment the gate is picked (warmFilm), so it is already playing when the arch
 // opens. The drawn scene (hero.js) stays underneath and shows until the film is playing, or if it can't play.
 // Visitors who ask for less motion or less data get no film in the background, but can still choose to watch.
-// Each film: `hd` (full quality, with sound: "Keep watching" and big screens), `sd` (a lighter 720p copy without
-// sound, for phones behind the letter), a still for while it loads, and its credit.
+// Each film: `hd` (full quality, with sound, only for "Keep watching"), `sd` (a lighter 720p copy without sound,
+// for every screen behind the letter), a still for while it loads, and its credit. The films are served by Vercel,
+// so the big copy is fetched only when someone asks to watch: it keeps the site inside its data allowance.
 const FILMS = {
   udaipur: {
     // "Udaipur | City Palace Tour | INDIA" by EXPLORER on YouTube, Creative Commons Attribution (reuse allowed);
@@ -39,8 +40,8 @@ const $ = (s) => document.querySelector(s);
 let film = null; // { city, f, video, shown, watching }
 
 const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
-// behind the letter, phones get the lighter copy; "Keep watching" always gets the full-quality one
-const pick = (f) => (innerWidth > 900 ? f.hd : f.sd) || f.hd;
+// behind the letter every screen gets the lighter copy; "Keep watching" switches to the full-quality one
+const pick = (f) => f.sd || f.hd;
 
 export const hasFilm = (cityId) => !!FILMS[cityId];
 
