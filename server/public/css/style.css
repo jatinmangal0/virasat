@@ -241,21 +241,22 @@ body.is-night .ds-city { opacity: 0; }
 
 /* overlays on the street */
 .callout {
-  /* in the open sky between the two city pins, clear of the road and its traffic */
-  position: absolute; left: 50%; top: clamp(12px, 3vh, 28px); z-index: 6; width: min(440px, 40vw); transform: translateX(-50%);
-  background: var(--yellow); border-radius: 12px; padding: 14px 18px; box-shadow: 0 10px 30px -10px #6b3b0066;
+  /* a slim strip low on the road, so the street, both gates and both city stamps stay in view (Jatin, 11 Nov) */
+  position: absolute; left: 50%; bottom: clamp(12px, 3vh, 26px); z-index: 6; width: max-content; max-width: calc(100% - 32px);
+  transform: translateX(-50%); display: flex; align-items: center; gap: 14px;
+  background: var(--yellow); border-radius: 99px; padding: 6px 6px 6px 18px; box-shadow: 0 8px 22px -8px #00000088;
   transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .3s;
 }
-.callout p { margin: 0 0 10px; font-weight: 700; font-size: 14px; line-height: 1.35; text-transform: uppercase; letter-spacing: .01em; }
-.callout strong { text-decoration: underline; text-underline-offset: 3px; }
-.callout.away { transform: translate(-50%, -140%); opacity: 0; }
-.callout-btns { display: flex; gap: 10px; }
+.callout p { margin: 0; font-weight: 700; font-size: 13px; line-height: 1.3; text-transform: uppercase; letter-spacing: .01em; }
+.callout strong { text-decoration: none; }
+.callout.away { transform: translate(-50%, 160%); opacity: 0; }
+.callout-btns { display: flex; gap: 8px; flex: none; }
 .city-btn {
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid var(--ink); border-radius: 99px;
-  background: #fff; font-weight: 800; font-size: 16px; padding: 7px 12px; transition: transform .15s, box-shadow .15s;
+  background: #fff; font-weight: 800; font-size: 15px; padding: 4px 14px 4px 10px; transition: transform .15s, box-shadow .15s;
   box-shadow: 0 3px 0 var(--ink);
 }
-.btn-stamp { width: 26px; flex: none; transform: rotate(-4deg); }
+.btn-stamp { width: 20px; flex: none; transform: rotate(-4deg); }
 .btn-stamp svg, .btn-stamp img { width: 100%; height: auto; display: block; }
 .city-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--ink); }
 .city-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
@@ -792,11 +793,14 @@ body.film-watching .skip { visibility: hidden; }
   /* phones: the street is about two screen-widths of the scene, so its box is only as tall as that plus the card
      above it; before, the box filled the screen and left an empty pink gap */
   .street { height: min(calc(100svh - var(--bar) - var(--top)), calc(112.5vw + 190px)); min-height: 0; }
-  /* phones: the street sits low, so the card lives in the open sky above it */
-  .callout { left: 16px; right: 16px; width: auto; transform: none; top: 16px; padding: 14px 16px; }
+  /* phones: the street sits low, so a compact card waits in the empty sky above it, clear of both stamps */
+  .callout { left: 12px; right: 12px; width: auto; max-width: none; transform: none; top: 14px; bottom: auto; flex-direction: column; gap: 6px;
+    border-radius: 16px; padding: 8px; }
   .callout.away { transform: translateY(-40px); }
+  .callout p { text-align: center; }
+  .callout-btns { width: 100%; }
   .icon-btn { padding: 6px; }
-  .callout p { font-size: 13px; }
+  .callout p { font-size: 11.5px; }
   .drag-hint { display: none; }
   .about-inner { grid-template-columns: 1fr; text-align: center; gap: 12px; }
   .about-gaju { width: 150px; margin: 0 auto; }
