@@ -1,5 +1,6 @@
 import { buildScene, grain, VB, GATES, EXT } from './scene.js';
 import { initCity, openCity, openCityNow, savedCityY, warmCity } from './city.js';
+import { filmEscape, stopFilm } from './film.js';
 import { initExplore, openExplore, closeExplore, exploreIsOpen, exploreCity, exploreBack, exploreShowTab } from './explore.js';
 import { stampHTML } from './stamps.js';
 import { initClasses, openJoin } from './classes.js';
@@ -171,7 +172,7 @@ function setupChrome() {
   // In a city, PageDown / Space / → move down a screen and PageUp / ← move back: classroom clickers send these.
   document.addEventListener('keydown', (e) => {
     const view = $('#city');
-    if (view.hidden || exploreIsOpen() || !$('#kit').hidden || $$('.modal').some((m) => !m.hidden) || e.target.closest('input, textarea, select, button, a')) return;
+    if (view.hidden || exploreIsOpen() || !$('#kit').hidden || $$('.modal').some((m) => !m.hidden) || e.target.closest('input, textarea, select, button, a, video') || view.classList.contains('film-watching')) return;
     const down = ['PageDown', ' ', 'ArrowRight'].includes(e.key) && !e.shiftKey, up = ['PageUp', 'ArrowLeft'].includes(e.key) || (e.key === ' ' && e.shiftKey);
     if (!down && !up) return;
     e.preventDefault();
@@ -182,6 +183,7 @@ function setupChrome() {
     const m = $$('.modal').find((x) => !x.hidden);
     if (m) closeModal(m);
     else if (exploreIsOpen()) exploreBack();
+    else if (!$('#city').hidden && filmEscape()) { /* back from the film to the letter */ }
     else if (!$('#city').hidden) $('#cityBack').click();
     else if (state.busy) cancelWalk();
     else closeDrawer();
@@ -491,6 +493,7 @@ async function goToCity(city, { quick = false } = {}) {
 // Stop Gaju's walk to a gate (Back or Escape before the city has opened), so no city opens after the visitor left.
 function cancelWalk() {
   state.seq++;
+  stopFilm(); // it had started loading for the city that is no longer coming
   state.afterAuth = null;
   resetStreet();
 }

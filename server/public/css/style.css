@@ -305,6 +305,43 @@ body.is-night .ds-city { opacity: 0; }
 .hero-layer { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
 .city.opened .city-sky { opacity: 0; }
 
+/* the city's film (film.js, Udaipur): plays muted behind the scroll until the letter unrolls, over the drawn
+   scene, which stays underneath until the film is really playing. "Keep watching" brings it to the front. */
+.city-film { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; background: #221a16; opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility 0s .8s; }
+.city-film.shown.playing, .city-film.watching { opacity: 1; visibility: visible; transition: opacity .8s ease; }
+.city-film.leaving { opacity: 0; visibility: hidden; transition: opacity 1.1s ease .2s, visibility 0s 1.3s; }
+.city-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+/* a soft shade at the top and bottom, so the title and the buttons read over any picture */
+.city-film::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, #0000 35%, #00000047 100%), linear-gradient(#00000033, #0000 28%, #0000 72%, #0000004d); }
+.city-film.watching { z-index: 20; pointer-events: auto; background: #000; }
+.city-film.watching video { object-fit: contain; }
+.city-film.watching::after { display: none; }
+.city.film-on .post-title { color: #fff6e0; text-shadow: 0 2px 14px #000c; }
+.city.film-on .post-title small { color: #f3e3c3; }
+.city.film-watching .post-back, .city.film-watching .post-night, .city.film-watching .open-hint { visibility: hidden; }
+.film-bar { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 21; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 6px; }
+.film-bar[hidden] { display: none; }
+.film-watch {
+  display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--ink); background: #fff; color: var(--ink);
+  border-radius: 99px; padding: 7px 16px 7px 13px; font-weight: 800; font-size: 15px; box-shadow: 0 3px 0 var(--ink); cursor: pointer;
+}
+.film-watch:hover { background: var(--yellow, #ffd166); }
+.film-watch:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.film-credit[hidden] { display: none; }
+.film-credit { font-size: 12px; color: #fff6e0; text-decoration: none; background: #1d1714b3; padding: 3px 10px; border-radius: 99px; }
+.film-credit:hover, .film-credit:focus-visible { text-decoration: underline; }
+/* (bottom left: Skip has the bottom right.) While the film is watched, its own controls sit at the bottom, so
+   the button moves to the top left, where "Back to the street" was */
+.city.film-watching .film-bar { top: max(16px, env(safe-area-inset-top)); bottom: auto; }
+.city.film-watching .film-bar { flex-direction: column; }
+body.film-watching .skip { visibility: hidden; }
+@media (max-width: 600px) {
+  .film-watch { font-size: 14px; padding: 6px 13px 6px 11px; }
+  .film-credit { font-size: 11px; }
+  /* on phones the credit shows only while the film is watched, so it never meets the sign-in hint */
+  .city:not(.film-watching) .film-credit { display: none; }
+}
+
 .post-back {
   position: fixed; top: 16px; left: 16px; z-index: 12; border: 2px solid var(--ink); background: #fff; color: var(--ink);
   border-radius: 99px; padding: 6px 16px; font-weight: 700; box-shadow: 0 3px 0 var(--ink);
