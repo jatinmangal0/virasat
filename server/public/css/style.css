@@ -298,6 +298,10 @@ body.is-night .ds-city { opacity: 0; }
   color: var(--cream);
 }
 .city.delivering { overflow: hidden; }
+/* no scrollbar on the city page (11 Nov): on Windows it took a ~17px strip on the right, so the poster and the
+   film beside it stopped short of the edge with the sky showing through. Wheel, keys and touch still scroll. */
+.city { scrollbar-width: none; }
+.city::-webkit-scrollbar { display: none; }
 /* while the arch opens, the scroll waits with the pigeon, off-screen */
 .city.arriving .scroll, .city.arriving .runway { visibility: hidden; }
 .city-sky { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity 1.1s ease .2s; background: #f7a28a; overflow: hidden; }
