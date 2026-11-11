@@ -22,7 +22,9 @@ export async function startServer(options = {}) {
     if (tok === 'neel') return { sub: 'g-456', email: 'neel@example.com', name: 'Neel', picture: null };
     throw new Error('bad token');
   };
-  const app = createExpressApp(createApi({ db, sms, verifyGoogle, googleClientId: 'cid', adminSetupCode: SETUP_CODE, ...options }));
+  const mails = [];
+  const mailer = { mode: 'demo', async send(to, subject, text) { mails.push({ to, subject, text }); } };
+  const app = createExpressApp(createApi({ db, sms, mailer, verifyGoogle, googleClientId: 'cid', adminSetupCode: SETUP_CODE, ...options }));
   const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -40,16 +42,22 @@ export async function startServer(options = {}) {
     };
   };
 
+  // Signs in with an emailed code (demo mailer: the code comes back in the answer).
+  const emailLogin = async (c, email, name) => {
+    const req = await c('/api/auth/email/request', { email });
+    return c('/api/auth/email/verify', { email, code: req.body.demoCode, name });
+  };
+
   // Signs up a new person and gives them a role directly in the database.
   const person = async (name, role = 'learner') => {
     const c = client();
     const email = `${name.toLowerCase()}@example.com`;
-    const r = await c('/api/auth/signup', { name, email, password: 'longenough' });
+    const r = await emailLogin(c, email, name);
     if (role !== 'learner') await db.query('UPDATE users SET role = $1 WHERE id = $2', [role, r.body.user.id]);
     c.id = r.body.user.id;
     return c;
   };
 
   const stop = async () => { server.close(); await db.end(); await local.stop(); };
-  return { db, sent, client, person, stop, base };
+  return { db, sent, mails, client, person, emailLogin, stop, base };
 }
