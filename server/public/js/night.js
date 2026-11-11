@@ -118,9 +118,9 @@ function syncAnimations(from, to) {
 }
 
 function skylineNight(skyline) {
-  // a few lamps lit in the City Palace and fairy lights on the Howrah Bridge cable
+  // the City Palace's lamps (every window of the one building lit alike) and fairy lights on the Howrah Bridge cable
   let lights = '';
-  for (let i = 0; i < 12; i++) if (rand() < 0.55) lights += `<rect x="${108 + i * 30}" y="350" width="6" height="10" rx="2" fill="${WARM}" opacity=".8"/>`;
+  for (let i = 0; i < 12; i++) lights += `<rect x="${108 + i * 30}" y="350" width="6" height="10" rx="2" fill="${WARM}" opacity=".8"/>`;
   for (let i = 0; i <= 22; i++) {
     const t = i / 22, x = 1200 + 440 * t, y = (1 - t) * (1 - t) * 290 + 2 * (1 - t) * t * 370 + t * t * 290;
     lights += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#fff1c9"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="url(#nt-dot)"/>`;
@@ -142,9 +142,10 @@ function buildingsNight(layer, base, lamps) {
   const shops = [...base.querySelectorAll('rect[fill="#3d2a2c"]')].map(box);
   const signs = [...base.querySelectorAll('rect[fill="#fffaf0"]')].map(box);
   const portals = [...base.querySelectorAll('.portal')].map(box);
+  // Every upstairs window of a house is lit alike: a home is lit or dark as a whole, never half and half.
+  // All of them are lit, so the street feels lived in.
   const windows = [...base.querySelectorAll('path[fill="#7b2f45"], path[fill="#5a2333"], path[fill="#7b3b2a"], path[fill="#cfe3e6"], path[fill="#2b45a6"], rect[fill="#4a3b4a"]')]
-    .filter((el) => { const b = el.getBBox(); return b.height > 12 && b.width > 12 && b.y < 500; })
-    .filter(() => rand() < 0.62);
+    .filter((el) => { const b = el.getBBox(); return b.height > 12 && b.width > 12 && b.y < 500; });
 
   let mask = '', glows = '', spill = '';
   for (const s of shops) {
@@ -172,6 +173,31 @@ function buildingsNight(layer, base, lamps) {
     glows += `<path d="${d}" fill="#16204a" opacity=".5"/>${lights}
       <ellipse cx="${p.cx}" cy="${p.y + p.h * 0.5}" rx="${p.w * 0.5}" ry="${p.h * 0.12}" fill="url(#nt-warm)" opacity=".35"/>`;
   }
+  // The two city gates are floodlit from the foot of the walls, and their name boards glow like lit signs.
+  for (const gate of base.querySelectorAll('.gate')) {
+    const g = box(gate);
+    mask += `<ellipse cx="${g.cx}" cy="${g.y + g.h}" rx="${g.w * 0.62}" ry="${g.h * 0.95}" fill="url(#nt-mfall)" opacity=".8"/>`;
+    for (const f of [0.08, 0.92]) {
+      const fx = g.x + g.w * f;
+      mask += `<ellipse cx="${fx}" cy="${g.y + g.h * 0.55}" rx="46" ry="${g.h * 0.55}" fill="url(#nt-mfall)" opacity=".7"/>`;
+      glows += `<ellipse cx="${fx}" cy="${g.y + g.h * 0.6}" rx="54" ry="${g.h * 0.5}" fill="url(#nt-flood)"/>`;
+    }
+    glows += `<ellipse cx="${g.cx}" cy="${g.y + g.h}" rx="${g.w * 0.6}" ry="${g.h * 0.85}" fill="url(#nt-flood)" opacity=".6"/>`;
+    const sign = gate.querySelector('.gate-sign rect');
+    if (sign) {
+      const b = box(sign), col = gate.dataset.city === 'kolkata' ? '#ff9a6b' : '#8fb4ff';
+      mask += `<rect x="${b.x - 6}" y="${b.y - 6}" width="${b.w + 12}" height="${b.h + 12}" rx="6" fill="#fff"/>`;
+      glows += `<rect x="${b.x - 4}" y="${b.y - 4}" width="${b.w + 8}" height="${b.h + 8}" rx="6" fill="none" stroke="${col}" stroke-width="7" opacity=".85" filter="url(#nt-blur)" class="nt-sign"/>
+        <rect x="${b.x - 26}" y="${b.y - 22}" width="${b.w + 52}" height="${b.h + 44}" rx="22" fill="#ffe6a8" opacity=".22" filter="url(#nt-blur)"/>`;
+    }
+    // the Kolkata clock face is lit from inside, as on a real clock tower
+    const clock = gate.querySelector('circle[r="21"]');
+    if (clock) {
+      const c = box(clock);
+      mask += `<circle cx="${c.cx}" cy="${c.cy}" r="${c.w / 2 + 2}" fill="#fff"/>`;
+      glows += `<circle cx="${c.cx}" cy="${c.cy}" r="${c.w}" fill="url(#nt-warm)" opacity=".7"/>`;
+    }
+  }
   for (const el of windows) {
     const b = box(el), shape = el.cloneNode(false);
     shape.removeAttribute('id');
@@ -193,6 +219,8 @@ function buildingsNight(layer, base, lamps) {
   base.after(lit);
   overlay(lit, 'nt-glow', `<defs>
       ${glow('nt-warm', '#ffc66b', [[0, 0.75], [0.4, 0.3], [1, 0]])}
+      ${glow('nt-flood', '#ffd99a', [[0, 0.32], [0.55, 0.12], [1, 0]])}
+      <filter id="nt-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
       <linearGradient id="nt-shopwash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd98f" stop-opacity=".5"/><stop offset=".6" stop-color="#ffb35c" stop-opacity=".18"/><stop offset="1" stop-color="#ff9d3d" stop-opacity=".05"/></linearGradient>
       <linearGradient id="nt-pane" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6a6"/><stop offset=".7" stop-color="#ffb760"/><stop offset="1" stop-color="#e98a3a"/></linearGradient>
     </defs>${spill}${glows}`);

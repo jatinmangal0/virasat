@@ -182,6 +182,29 @@ a { color: inherit; }
 /* scene animations */
 .cloud { animation: drift 60s linear infinite; }
 @keyframes drift { from { transform: translateX(-120px); } 50% { transform: translateX(160px); } to { transform: translateX(-120px); } }
+/* daylight sky behind the city letter (day-sky.js): clouds, birds and breeze cross left to right; night mode hides it,
+   and nothing moves while it can't be seen */
+.ds-city { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; transition: opacity var(--nt-fade, 1.2s) ease; contain: strict; }
+.ds-city svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+body.is-night .ds-city { opacity: 0; }
+.ds-rest * { animation-play-state: paused !important; }
+.ds-cross { animation: dsCross linear infinite; }
+@keyframes dsCross { from { transform: translateX(var(--a)); } to { transform: translateX(var(--b)); } }
+.ds-glide { animation: dsGlide 7s ease-in-out infinite alternate; animation-delay: var(--d); }
+@keyframes dsGlide { from { transform: translateY(-9px); } to { transform: translateY(9px); } }
+.ds-wing { animation: dsFlap .38s ease-in-out infinite alternate; animation-delay: var(--d); transform-box: fill-box; transform-origin: 50% 60%; }
+@keyframes dsFlap { from { transform: scaleY(1); } to { transform: scaleY(-.45); } }
+.ds-breeze { opacity: 0; animation: dsBreeze 9s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes dsBreeze { 0% { opacity: 0; transform: translateX(-90px); } 25% { opacity: .85; } 70% { opacity: .7; } 100% { opacity: 0; transform: translateX(150px); } }
+.ds-breeze path { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-dasharray: 46 154; animation: dsDraw 9s linear infinite; animation-delay: var(--d); }
+@keyframes dsDraw { from { stroke-dashoffset: 46; } to { stroke-dashoffset: -100; } }
+.ds-breeze circle { stroke: none; opacity: .8; }
+@media (max-width: 720px) { .ds-far:nth-child(2n), .ds-extra { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ds-cross, .ds-glide, .ds-wing, .ds-breeze, .ds-breeze path { animation: none !important; }
+  .ds-breeze { opacity: .45; }
+  .ds-breeze path { stroke-dasharray: none; }
+}
 .kite { animation: kite 4s ease-in-out infinite; animation-delay: var(--d); }
 @keyframes kite { 50% { transform: translate(14px, -10px) rotate(8deg); } }
 .bird { animation: flap .5s ease-in-out infinite alternate; animation-delay: var(--d); transform-box: fill-box; transform-origin: center; }
@@ -207,11 +230,12 @@ a { color: inherit; }
 .glow { animation: glow 2.8s ease-in-out infinite; }
 @keyframes glow { 50% { opacity: .55; } }
 .clock-min { transform-box: view-box; animation: none; }
-.veh-auto { animation: drive-r 16s linear infinite; }
-.veh-scooter { animation: drive-r 11s linear infinite; animation-delay: -6s; }
-.veh-taxi { animation: drive-l 19s linear infinite; animation-delay: -4s; }
-@keyframes drive-r { from { transform: translateX(-260px); } to { transform: translateX(1760px); } }
-@keyframes drive-l { from { transform: translateX(1760px); } to { transform: translateX(-260px); } }
+/* the road runs on past both ends of the frame (EXT in scene.js), so wide screens never see a vehicle pop in */
+.veh-auto { animation: drive-r 21.4s linear infinite; }
+.veh-scooter { animation: drive-r 14.7s linear infinite; animation-delay: -8s; }
+.veh-taxi { animation: drive-l 25.4s linear infinite; animation-delay: -5.4s; }
+@keyframes drive-r { from { transform: translateX(-600px); } to { transform: translateX(2100px); } }
+@keyframes drive-l { from { transform: translateX(2100px); } to { transform: translateX(-600px); } }
 .veh > g { animation: rumble .3s ease-in-out infinite alternate; }
 @keyframes rumble { to { transform: translateY(1.5px); } }
 
@@ -2301,3 +2325,11 @@ body.is-night .explore .place-legend .chip i { background: radial-gradient(circl
     border-radius: 4px; background: linear-gradient(#a8743d, #5e3a1a); box-shadow: inset 0 0 0 1px #2a170a; }
   .kp-label { font-size: 11.5px; padding: 8px 6px; }
 }
+
+/* ---------- night: softer top bars ----------
+   At night the bright yellow greetings bar and the white header glared against the dark street. They keep
+   their colours, turned down: a deep marigold bar and a warm night-brown header with cream lettering. */
+body.is-night .ticker { background: #8a6a1e; border-bottom-color: #0000004d; color: #1d1714; }
+body.is-night .topbar { background: #2a2320; color: #efe2c8; box-shadow: 0 1px 0 #00000066; }
+body.is-night .topbar .burger, body.is-night .topbar .burger::before, body.is-night .topbar .burger::after { background: #efe2c8; }
+body.is-night .topbar .icon-btn:hover { background: #ffffff14; }

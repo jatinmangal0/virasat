@@ -1,4 +1,4 @@
-import { buildScene, grain, VB, GATES } from './scene.js';
+import { buildScene, grain, VB, GATES, EXT } from './scene.js';
 import { initCity, openCity, openCityNow, savedCityY, warmCity } from './city.js';
 import { initExplore, openExplore, closeExplore, exploreIsOpen, exploreCity, exploreBack, exploreShowTab } from './explore.js';
 import { stampHTML } from './stamps.js';
@@ -279,7 +279,18 @@ function setupStreet() {
     // On tall phone screens, show about two screen-widths of street and let the camera pan.
     let wh = W < H ? Math.min(H, (W * 2 * VB.h) / VB.w) : H;
     let ww = (wh * VB.w) / VB.h;
-    if (ww < W) { ww = W; wh = (W * VB.h) / VB.w; }
+    if (ww < W) {
+      // A screen wider than the 16:9 frame: filling the width would cut off the top of the scene (the kites
+      // and the city stamps over the gates). Fit the height instead, keeping at most the top TOP_CUT of the
+      // frame hidden, and let the ends of the street (EXT, drawn past both sides) fill the width. Only a
+      // screen wider than even those ends goes back to cutting the top.
+      const TOP_CUT = 24;
+      wh = (H * VB.h) / (VB.h - TOP_CUT);
+      ww = (wh * VB.w) / VB.h;
+      const most = (VB.w + 2 * (EXT - 20)) / VB.w;
+      if (ww * most < W) { ww = W / most; wh = (ww * VB.h) / VB.w; }
+      if (ww > W) { ww = W; wh = (W * VB.h) / VB.w; }
+    }
     const stage = $('#stage');
     stage.style.width = ww + 'px';
     stage.style.height = wh + 'px';
@@ -291,9 +302,11 @@ function setupStreet() {
 }
 
 // Pins and stamps need the cities from the database, so they arrive after the street is drawn.
+// They sit in the road's layer, in front of the overhead wires, crows and bunting, so nothing on the
+// street ever covers a city's stamp or name.
 function addPins() {
   const pins = [['udaipur', 'u', GATES.udaipur, 168, 'Udaipur'], ['kolkata', 'k', GATES.kolkata + 100, 178, 'Kolkata']];
-  scene.layers.buildings.insertAdjacentHTML('beforeend', pins.filter(([id]) => CITIES[id]).map(([id, cls, x, y, label]) => `
+  scene.layers.road.insertAdjacentHTML('beforeend', pins.filter(([id]) => CITIES[id]).map(([id, cls, x, y, label]) => `
     <button class="pin ${cls}" data-go="${id}" style="left:${(x / VB.w) * 100}%;top:${(y / VB.h) * 100}%" aria-label="Walk to ${label}">
       <span class="pin-face">${stampHTML(CITIES[id])}</span><span class="pin-label">${label}</span>
     </button>`).join(''));
