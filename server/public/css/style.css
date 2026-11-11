@@ -230,11 +230,12 @@ body.is-night .ds-city { opacity: 0; }
 .glow { animation: glow 2.8s ease-in-out infinite; }
 @keyframes glow { 50% { opacity: .55; } }
 .clock-min { transform-box: view-box; animation: none; }
-.veh-auto { animation: drive-r 16s linear infinite; }
-.veh-scooter { animation: drive-r 11s linear infinite; animation-delay: -6s; }
-.veh-taxi { animation: drive-l 19s linear infinite; animation-delay: -4s; }
-@keyframes drive-r { from { transform: translateX(-260px); } to { transform: translateX(1760px); } }
-@keyframes drive-l { from { transform: translateX(1760px); } to { transform: translateX(-260px); } }
+/* the road runs on past both ends of the frame (EXT in scene.js), so wide screens never see a vehicle pop in */
+.veh-auto { animation: drive-r 21.4s linear infinite; }
+.veh-scooter { animation: drive-r 14.7s linear infinite; animation-delay: -8s; }
+.veh-taxi { animation: drive-l 25.4s linear infinite; animation-delay: -5.4s; }
+@keyframes drive-r { from { transform: translateX(-600px); } to { transform: translateX(2100px); } }
+@keyframes drive-l { from { transform: translateX(2100px); } to { transform: translateX(-600px); } }
 .veh > g { animation: rumble .3s ease-in-out infinite alternate; }
 @keyframes rumble { to { transform: translateY(1.5px); } }
 
@@ -2273,3 +2274,11 @@ body.is-night .ex-map .pp-cluster {
   box-shadow: 0 0 0 3px #f7b73366, 0 0 10px 2px #ffb22e, 0 0 24px 6px #ff9a1f88;
 }
 body.is-night .explore .place-legend .chip i { background: radial-gradient(circle, #fff 0 25%, var(--c) 55%); box-shadow: 0 0 4px 1px var(--c), 0 0 10px 2px var(--c); }
+
+/* ---------- night: softer top bars ----------
+   At night the bright yellow greetings bar and the white header glared against the dark street. They keep
+   their colours, turned down: a deep marigold bar and a warm night-brown header with cream lettering. */
+body.is-night .ticker { background: #8a6a1e; border-bottom-color: #0000004d; color: #1d1714; }
+body.is-night .topbar { background: #2a2320; color: #efe2c8; box-shadow: 0 1px 0 #00000066; }
+body.is-night .topbar .burger, body.is-night .topbar .burger::before, body.is-night .topbar .burger::after { background: #efe2c8; }
+body.is-night .topbar .icon-btn:hover { background: #ffffff14; }
