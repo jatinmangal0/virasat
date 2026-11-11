@@ -43,35 +43,69 @@ export const GAJU = {
   ],
 };
 
-// The team's own pictures (Jatin, 10 Nov: "The pictures I sent are ours"), cut at their joints.
-// Street (assets/food/street.webp, 572 × 719): the lantern swings, the elephant's trunk, ear and tail move.
-export const STREET = {
-  src: 'assets/food/street.webp', base: 'assets/food/street-base.webp', w: 572, h: 719,
-  parts: [
-    { name: 'lantern', z: 1, pin: [42, 0], move: 'pp-lantern', clip: [[38, 0], [47, 0], [50, 8], [63, 28], [60, 48], [58, 84], [26, 84], [24, 50], [21, 28], [34, 8]] },
-    { name: 'trunk', z: 1, pin: [44, 452], move: 'pp-trunk-s', clip: [[20, 450], [64, 448], [64, 500], [60, 562], [18, 562], [14, 500]] },
-    { name: 'ear', z: 1, pin: [100, 412], move: 'pp-flap-s', clip: [[95, 378], [142, 383], [146, 420], [134, 455], [104, 455], [94, 420]] },
-    { name: 'tail', z: 1, pin: [238, 472], move: 'pp-wag-s', clip: [[233, 468], [254, 468], [254, 512], [233, 512]] },
-  ],
-};
+// A painted scene with figures that walk (Food, 11 Nov, Jatin: Gaju and the grandma). The scene's `src` is the
+// painting with the figures filled in, and each figure is its own see-through layer the size of the whole
+// painting, so a figure can move as one piece (`pp-fig-<name>`) while its joints turn inside it. A figure's
+// `body` is its layer with the moving pieces cut out; each piece is the whole figure clipped to that piece.
+export function sceneHTML(rig, { cls = '', alt = '' } = {}) {
+  const { src, w, h, figs } = rig;
+  const part = (fig, p) => `<img class="pp-part pp-is-${p.name} ${p.move || ''}" src="${esc(fig.src)}" alt="" draggable="false"
+      style="clip-path:polygon(${p.clip.map(([x, y]) => `${pct(x, w)} ${pct(y, h)}`).join(', ')}); transform-origin:${pct(p.pin[0], w)} ${pct(p.pin[1], h)};">`;
+  return `<span class="pp-rig ${cls}" style="aspect-ratio:${w} / ${h}" role="img" aria-label="${esc(alt)}">
+    <img class="pp-part pp-base" src="${esc(src)}" alt="" draggable="false">
+    ${Object.entries(figs).map(([name, fig]) => `<span class="pp-fig pp-fig-${name}">
+      <img class="pp-part" src="${esc(fig.body)}" alt="" draggable="false">
+      ${fig.parts.map((p) => part(fig, p)).join('')}
+    </span>`).join('')}
+  </span>`;
+}
 
-// Kitchen (assets/food/kitchen.webp, 736 × 927): the cook's head nods, her arm works the pan, the legs of the
-// person sitting on the left swing.
-export const KITCHEN = {
-  src: 'assets/food/kitchen.webp', base: 'assets/food/kitchen-base.webp', w: 736, h: 927,
-  parts: [
-    { name: 'legs', z: 1, pin: [62, 496], move: 'pp-dangle', clip: [[28, 492], [92, 488], [104, 560], [138, 622], [138, 648], [30, 648], [38, 580]] },
-    { name: 'arm', z: 2, pin: [275, 466], move: 'pp-toss', clip: [[226, 352], [300, 348], [292, 380], [276, 380], [270, 420], [284, 470], [256, 478], [240, 440], [240, 395], [226, 385]] },
-    { name: 'head', z: 2, pin: [356, 352], move: 'pp-nod', clip: [[314, 256], [394, 256], [398, 300], [392, 340], [372, 356], [340, 356], [318, 334], [312, 300]] },
-  ],
-};
-
-// Aunty ji (assets/food/aunty.webp, 192 × 273, cut out of its background): she nods and holds out the sweet.
-export const AUNTY = {
-  src: 'assets/food/aunty.webp', w: 192, h: 273,
-  parts: [
-    { name: 'body', z: 0, pin: [96, 200], clip: [[0, 84], [55, 86], [78, 98], [108, 114], [156, 114], [156, 154], [192, 154], [192, 273], [0, 273]] },
-    { name: 'head', z: 1, pin: [105, 116], move: 'pp-nod', clip: [[0, 0], [192, 0], [192, 100], [148, 102], [138, 122], [108, 124], [78, 106], [55, 94], [0, 92]] },
-    { name: 'hand', z: 2, pin: [138, 138], move: 'pp-offer', clip: [[136, 98], [192, 98], [192, 154], [136, 154]] },
-  ],
+// Food's two scenes for each city, from the team's own paintings (Jatin, 11 Nov): the street outside the
+// grandma's house, where she welcomes Gaju in, and her kitchen. Pixel positions are in each painting's own size.
+export const FOOD = {
+  kolkata: {
+    street: { src: 'assets/food/kolkata/street.webp', w: 1164, h: 655, figs: {
+      gaju: { src: 'assets/food/kolkata/gaju.webp', body: 'assets/food/kolkata/gaju-body.webp', parts: [
+        { name: 'tail', pin: [272, 488], move: 'pp-wag-s', clip: [[226, 474], [278, 474], [278, 508], [226, 508]] },
+        { name: 'legs-back', pin: [338, 552], move: 'fd-leg', clip: [[252, 540], [418, 540], [418, 620], [252, 620]] },
+        { name: 'legs-front', pin: [498, 548], move: 'fd-leg fd-leg-2', clip: [[418, 540], [582, 526], [582, 620], [418, 620]] },
+        { name: 'ear', pin: [466, 395], move: 'pp-flap-s', clip: [[405, 375], [440, 362], [470, 368], [484, 400], [480, 440], [458, 468], [425, 464], [405, 430]] },
+        { name: 'trunk', pin: [592, 400], move: 'pp-trunk-s', clip: [[586, 328], [652, 328], [652, 375], [632, 395], [614, 410], [590, 406], [582, 380]] },
+      ] },
+      nani: { src: 'assets/food/kolkata/nani.webp', body: 'assets/food/kolkata/nani-body.webp', parts: [
+        { name: 'arm', pin: [782, 345], move: 'fd-welcome', clip: [[674, 362], [700, 356], [740, 342], [768, 326], [786, 328], [792, 350], [772, 370], [736, 388], [712, 402], [690, 410], [674, 404]] },
+        { name: 'arm2', pin: [920, 315], move: 'fd-welcome-2', clip: [[908, 298], [936, 302], [966, 332], [994, 348], [994, 398], [968, 398], [946, 374], [913, 346]] },
+        { name: 'head', pin: [815, 312], move: 'pp-nod', clip: [[746, 194], [902, 194], [900, 266], [872, 294], [846, 308], [820, 322], [790, 318], [760, 300], [746, 270]] },
+      ] },
+    } },
+    kitchen: { src: 'assets/food/kolkata/kitchen.webp', base: 'assets/food/kolkata/kitchen-base.webp', w: 1672, h: 941, parts: [
+      { name: 'bird', pin: [1010, 147], move: 'fd-peck', clip: [[994, 116], [1003, 106], [1016, 108], [1024, 124], [1042, 134], [1052, 153], [1040, 154], [1022, 150], [1004, 147], [996, 132]] },
+      { name: 'arm', pin: [845, 335], move: 'pp-toss', clip: [[683, 388], [770, 360], [800, 330], [845, 325], [850, 360], [850, 460], [760, 462], [683, 422]] },
+      { name: 'head', pin: [910, 300], move: 'pp-nod', clip: [[845, 178], [970, 178], [972, 240], [960, 285], [935, 300], [885, 302], [860, 290], [848, 250]] },
+      { name: 'ear', pin: [622, 600], move: 'pp-flap-s', clip: [[615, 555], [660, 548], [690, 570], [695, 640], [685, 690], [650, 700], [620, 670]] },
+      { name: 'tail', pin: [392, 870], move: 'pp-wag-s', clip: [[316, 858], [345, 856], [396, 860], [396, 882], [345, 887], [316, 894]] },
+    ] },
+  },
+  udaipur: {
+    street: { src: 'assets/food/udaipur/street.webp', w: 1536, h: 1024, figs: {
+      gaju: { src: 'assets/food/udaipur/gaju.webp', body: 'assets/food/udaipur/gaju-body.webp', parts: [
+        { name: 'tail', pin: [440, 712], move: 'pp-wag-s', clip: [[358, 688], [446, 688], [446, 752], [358, 752]] },
+        { name: 'legs-back', pin: [505, 836], move: 'fd-leg', clip: [[392, 826], [630, 826], [630, 942], [392, 942]] },
+        { name: 'legs-front', pin: [745, 836], move: 'fd-leg fd-leg-2', clip: [[630, 826], [862, 820], [862, 942], [630, 942]] },
+        { name: 'ear', pin: [776, 622], move: 'pp-flap-s', clip: [[668, 590], [700, 575], [740, 575], [770, 590], [790, 630], [785, 680], [760, 700], [715, 700], [680, 680], [668, 640]] },
+        { name: 'trunk', pin: [888, 625], move: 'pp-trunk-s', clip: [[885, 520], [984, 520], [984, 566], [945, 575], [925, 600], [915, 630], [888, 638], [872, 612], [878, 570]] },
+      ] },
+      nani: { src: 'assets/food/udaipur/nani.webp', body: 'assets/food/udaipur/nani-body.webp', parts: [
+        { name: 'arm', pin: [1110, 600], move: 'fd-welcome', clip: [[976, 604], [1010, 596], [1050, 588], [1090, 573], [1122, 578], [1127, 615], [1095, 641], [1050, 644], [1000, 652], [976, 642]] },
+        { name: 'arm2', pin: [1300, 590], move: 'fd-welcome-2', clip: [[1283, 573], [1322, 573], [1352, 613], [1398, 656], [1402, 708], [1363, 708], [1328, 662], [1288, 622]] },
+        { name: 'head', pin: [1145, 560], move: 'pp-nod', clip: [[1073, 418], [1278, 418], [1278, 500], [1225, 515], [1195, 530], [1170, 562], [1125, 567], [1090, 547], [1073, 500]] },
+      ] },
+    } },
+    kitchen: { src: 'assets/food/udaipur/kitchen.webp', base: 'assets/food/udaipur/kitchen-base.webp', w: 1672, h: 941, parts: [
+      { name: 'arm', pin: [1140, 600], move: 'fd-stir', clip: [[995, 420], [1010, 420], [1120, 468], [1160, 478], [1168, 512], [1162, 600], [1130, 615], [1118, 560], [1115, 505], [995, 442]] },
+      { name: 'head', pin: [935, 450], move: 'pp-nod', clip: [[862, 298], [1003, 298], [1003, 400], [990, 440], [960, 455], [905, 455], [875, 430], [862, 390]] },
+      { name: 'trunk', pin: [735, 592], move: 'pp-trunk-s', clip: [[712, 480], [775, 480], [775, 540], [760, 575], [748, 598], [722, 598], [715, 560]] },
+      { name: 'tail', pin: [527, 860], move: 'pp-wag-s', clip: [[486, 846], [532, 846], [532, 890], [486, 890]] },
+    ] },
+  },
 };
