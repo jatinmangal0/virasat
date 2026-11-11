@@ -47,14 +47,15 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
-// ---------------- sound (effects, Gaju's footsteps, background music) ----------------
+// ---------------- sound (background music only, for now) ----------------
 const sound = makeSound(() => state.sound);
 // browsers allow sound only after a click, tap or key press, so the first one anywhere starts it
 const unlockSound = () => { sound.unlock(); for (const e of ['pointerdown', 'keydown', 'touchend']) removeEventListener(e, unlockSound, true); };
 for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlockSound, true);
 function showSoundBtn() {
   $('#soundBtn').setAttribute('aria-pressed', state.sound);
-  $('#soundBtn').setAttribute('aria-label', state.sound ? 'Turn sound off' : 'Turn sound on');
+  $('#soundBtn').setAttribute('aria-label', state.sound ? 'Turn music off' : 'Turn music on');
+  $('#soundBtn').title = state.sound ? 'Music on' : 'Music off';
 }
 
 // ---------------- ticker, drawer, header ----------------
@@ -167,7 +168,6 @@ function setupChrome() {
     showSoundBtn();
     sound.unlock();
     sound.update();
-    if (state.sound) sound.ding();
   };
   // In a city, PageDown / Space / → move down a screen and PageUp / ← move back: classroom clickers send these.
   document.addEventListener('keydown', (e) => {
