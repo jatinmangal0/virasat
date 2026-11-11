@@ -45,7 +45,7 @@
     <img src="/assets/gaju.webp" alt="Gaju the elephant">
     <h1>Privacy</h1>
   </div>
-  <p class="updated">Last updated 5 November 2026</p>
+  <p class="updated">Last updated 12 November 2026</p>
 
   <div class="box short">
     <p><b>In short:</b> you can walk the street, pick a city and watch Gaju without signing in, and then we keep nothing about you. When you sign in, Virasat keeps your name, email and profile photo, plus your stamps, scores and points, so they follow you to any device. We never see your Google password, we show no ads, we do no tracking, and we sell nothing. You can withdraw your consent by deleting your account, and everything in it, at any time.</p>
@@ -99,7 +99,7 @@
   <h3>When you sign in</h3>
   <ul>
     <li><b>With Google:</b> your name, email address, profile photo, and the account number Google gives us for this site. Google checks your password; we only receive a signed note from Google saying who you are. We ask for nothing else from your Google account.</li>
-    <li><b>With email and password:</b> your name, email address, and your password in scrambled form (a one-way hash), so even we cannot read it.</li>
+    <li><b>With an email code:</b> your name and email address. There is no password: we email you a 6-digit code, and keep only a scrambled copy of it until you type it in, for 5 minutes at most. Accounts made with a password before 12 November 2026 keep the scrambled password until their next sign-in with a code, but it can no longer be used to sign in.</li>
     <li><b>Joining a class with a code:</b> only the nickname you type. No email or phone number is needed.</li>
     <li><b>With a phone number:</b> for a few days during an early test (31 October to 1 November 2026) the site asked for a phone number. That sign-in is switched off. If you used it, we still hold that number with your account until you delete it.</li>
     <li>When your account was made and when you last signed in.</li>
@@ -123,7 +123,7 @@
 
   <h2 id="consent">Your consent, and taking it back</h2>
   <ul>
-    <li><b>Giving it:</b> the sign-in box tells you what we keep and links to this page. By pressing <b>Sign in with Google</b>, <b>Create account</b>, or <b>Join</b> for a class, you agree to us keeping that data for the reasons above. Nothing is kept before you press.</li>
+    <li><b>Giving it:</b> the sign-in box tells you what we keep and links to this page. By pressing <b>Sign in with Google</b>, <b>Verify &amp; continue</b> after typing your email code, or <b>Join</b> for a class, you agree to us keeping that data for the reasons above. Nothing is kept before you press.</li>
     <li><b>Taking it back:</b> this is as easy as giving it. Sign in, open <b>My passport</b>, and press <b>Delete my account</b>. Or write to the email in <a href="#who">Who is responsible</a>.</li>
     <li><b>What happens then:</b> your account, progress, stamps, scores, points and class places are deleted straight away, and you are signed out. Anything we did with your data before that stays lawful, but we stop.</li>
     <li>If you signed in with Google, you can also remove Virasat from your Google account settings, under "Third-party apps and services". That stops Google sign-in, but it does not delete your Virasat account, so delete that too.</li>
@@ -158,8 +158,9 @@
   <h2 id="browser">Cookies and your browser</h2>
   <ul>
     <li><b>One cookie</b> keeps you signed in. Page scripts cannot read it, it is only sent over a secure connection, and it ends after 30 days or when you log out.</li>
-    <li><b>Your browser's own storage</b> remembers things on your device only, and they are never sent to us: which cities you have already seen, whether night mode is on, which flashcards you have learned, and your best score in each Explore game. Clearing your browser's site data removes them.</li>
-    <li><b>Sound</b> is off until you turn it on, and the choice is not saved: it is off again on your next visit. If we ever save it, or add music, we will list it here.</li>
+    <li><b>Your browser's own storage</b> remembers things on your device only, and they are never sent to us: which cities you have already seen, whether night mode is on, whether you turned the music on or off, which flashcards you have learned, your best score in each Explore game, and, if you are not signed in, the points you have earned. Clearing your browser's site data removes them.</li>
+    <li>While a tab is open, it also remembers how far down a city's page you had read, so you can come back to the same spot. That is forgotten when you close the tab.</li>
+    <li><b>Music</b> and the city films come from our own server.</li>
     <li>We do not use advertising or tracking cookies, and we do not run any analytics.</li>
   </ul>
 
@@ -169,6 +170,8 @@
     <li><b>Neon</b> stores the database, in Singapore.</li>
     <li><b>Vercel</b> hosts the website and runs our server code in Singapore. Pages may be delivered from the Vercel location nearest you. Like any web host, it keeps short-lived server logs that include your IP address.</li>
     <li><b>Google</b> runs "Sign in with Google", on servers in the United States and other countries. Google's sign-in code loads only when you open the sign-in box.</li>
+    <li><b>Resend</b> delivers the sign-in code emails, from servers in the United States. It receives your email address and the code.</li>
+    <li><b>Google Maps</b> shows a small map card, with the rating and reviews, for some places and food shops. Google sees your IP address when the card loads.</li>
     <li><b>Cloudinary</b> serves the city photos and artwork from servers mainly in the United States. Your browser asks it for each picture, so it sees your IP address.</li>
     <li><b>OpenStreetMap</b> supplies the street map on each city's Explore page, from servers in Europe. Your browser asks it for the map pieces, so it sees your IP address.</li>
     <li><b>Wikimedia Commons</b> supplies a few place photos, so it may see your IP address when you open them.</li>
@@ -187,9 +190,9 @@
   <h2 id="safe">Keeping it safe, and breaches</h2>
   <ul>
     <li>Every page and request uses a secure (HTTPS) connection.</li>
-    <li>Passwords are stored only as a salted one-way hash. Sign-in tokens are stored only as a hash, so a copy of the database cannot be used to sign in as you.</li>
-    <li>Sign-in and sign-up are rate-limited to slow down guessing.</li>
-    <li>Only a small, named group of editors can open the editing tools, and they cannot see passwords.</li>
+    <li>We no longer use passwords. Email sign-in codes are stored only scrambled, expire after 5 minutes, and allow only a few tries. Sign-in tokens are stored only as a hash, so a copy of the database cannot be used to sign in as you.</li>
+    <li>Sign-in requests are rate-limited to slow down guessing.</li>
+    <li>Only a small, named group of editors can open the editing tools, and they cannot see sign-in codes or passwords.</li>
     <li>The database is reachable only by our server and by the site's owners.</li>
   </ul>
   <p><b>If something goes wrong:</b> if your data is ever exposed, we will tell you without delay, by email if we have it and with a notice on the site, saying what happened, what it means for you and what you can do. We will also report it to the Data Protection Board of India as the law requires.</p>
