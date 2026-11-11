@@ -139,15 +139,33 @@ function drawPuppets() {
           </li>`;
         }).join('')}
       </ul>
-      <p class="kp-note" id="kpNote" aria-live="polite"></p>
+      <div class="kp-bar" id="kpBar" aria-live="polite">${nextBar()}</div>
     </div>
     <p class="sr-only" id="ptsLive" aria-live="polite"></p>`;
   $$('.kp-btn', S.panel).forEach((b) => b.addEventListener('click', () => {
     S.ctx.sound?.tap();
     const g = GAMES.find((x) => x.id === b.dataset.game), i = rooms.indexOf(g);
     if (isOpen(g)) return start(g);
-    $('#kpNote').textContent = `Win a marigold in ${rooms[i - 1].title} to open ${g.title}.`;
+    // a locked puppet: the bar says what opens this one, and flashes so the eye finds it
+    const bar = $('#kpBar');
+    bar.innerHTML = nextBar(g);
+    bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
   }));
+}
+
+// The bar under the puppets (11 Nov, Jatin: "a bar ... where it shows what people want for unlocking next
+// level"): the marigolds won so far, and what opens the next locked game, with that game's first goal.
+// Given a locked game, it explains that one instead.
+function nextBar(target = null) {
+  const { esc } = S.ctx, rooms = roomsOf();
+  const total = rooms.reduce((n, g) => n + wonOf(g).size, 0);
+  const g = target || rooms.find((x) => !isOpen(x));
+  const count = `<span class="kp-count" aria-label="${total} of ${rooms.length * 3} marigolds won"><b aria-hidden="true">✿</b> ${total}/${rooms.length * 3}</span>`;
+  if (!g) return `${count}<span class="kp-next">All games are open. Win every marigold for <b>${POINTS.game_marigold} points</b> each!</span>`;
+  const prev = rooms[rooms.indexOf(g) - 1];
+  const t = prev.goals()[0].text, goal = /^\d/.test(t) ? `get ${t}` : t[0].toLowerCase() + t.slice(1);
+  const chain = isOpen(prev) ? '' : ` <small>(${esc(prev.title)} opens first.)</small>`;
+  return `${count}<span class="kp-next"><span aria-hidden="true">🔒</span> To open <b>${esc(g.title)}</b>: win a marigold in <b>${esc(prev.title)}</b>, ${esc(goal)}.${chain}</span>`;
 }
 
 function drawHouse({ walkFrom = null } = {}) {
