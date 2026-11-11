@@ -2314,7 +2314,7 @@ body.is-night .explore .place-legend .chip i { background: radial-gradient(circl
 
 /* ---------- Games: kathputli puppets on a black stage (10 Nov, Jatin). Four Bengali-dressed string puppets come
    down one after another (woman, man, woman, man), each over a label with its game's name (kathputli.js). ---------- */
-.explore .ex-panel.ex-games-wrap:has(> .kp) { inset: 0; padding: 0; border-radius: 0; background: #000; box-shadow: none;
+.explore .ex-panel.ex-panel:has(> .kp) { inset: 0; padding: 0; border-radius: 0; background: #000; box-shadow: none;
   -webkit-backdrop-filter: none; backdrop-filter: none; overflow: hidden; animation: none; }
 .kp { position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; flex-direction: column; color: #f6ead2; }
 .kp-row { list-style: none; margin: 0; flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 250px);
@@ -2380,3 +2380,11 @@ body.is-night .ticker { background: #8a6a1e; border-bottom-color: #0000004d; col
 body.is-night .topbar { background: #2a2320; color: #efe2c8; box-shadow: 0 1px 0 #00000066; }
 body.is-night .topbar .burger, body.is-night .topbar .burger::before, body.is-night .topbar .burger::after { background: #efe2c8; }
 body.is-night .topbar .icon-btn:hover { background: #ffffff14; }
+
+/* ---------- Learn as a kathputli stage (11 Nov, Jatin): the same black stage and puppets as kathputli.js, one
+   puppet per way to learn, with its progress under the name and the points chip in the top corner. ---------- */
+.kp-label small { display: block; margin-top: 3px; font-size: .78em; font-weight: 600; letter-spacing: .02em; text-transform: none; color: #f6ead2b3; }
+.kp-btn:hover .kp-label small, .kp-btn:focus-visible .kp-label small { color: #120d08b3; }
+.kp-chip { position: absolute; z-index: 2; top: 18px; right: 96px; }
+@media (max-width: 720px) { .kp-chip { top: 14px; right: 84px; } }
+.kp-learn .kp-row { padding-bottom: 28px; }
