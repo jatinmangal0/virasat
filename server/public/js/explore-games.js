@@ -111,8 +111,9 @@ const pch = (v) => `${(v / VIEW.h) * 100}%`;
 
 // The Games screen (10 Nov, Jatin): a black stage where four kathputli puppets come down on their strings, one
 // after another (woman, man, woman, man), each with its game's name on a label under its feet. Tap a puppet
-// or its label to play. The haveli (drawHouse, below) is kept in the code but not shown for now.
-const PICKER = 'puppets';
+// or its label to play. 12 Nov (Jatin: "Deploy it again"): the haveli is shown again; the puppets stay in the
+// code (set PICKER to 'puppets').
+const PICKER = 'house';
 function drawHub(opts = {}) { return PICKER === 'house' ? drawHouse(opts) : drawPuppets(); }
 
 function drawPuppets() {
