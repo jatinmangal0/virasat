@@ -3,7 +3,8 @@
 //   Any other website also needs adding to "media-src" in vercel.json, or the browser will refuse to play it.
 //   '' means no music.
 // The music file is fetched only after the visitor's first click or tap, and only while sound is on.
-// Track: from https://youtu.be/D6Vy7kLEXAA, chosen by Jatin (11 Nov 2026) as copyright-free background music.
+// Track: "Sitar for Mental Health" by Eternal Tarang, https://youtu.be/D6Vy7kLEXAA, Creative Commons Attribution
+// (CC BY) on YouTube, so the credit in the footer of index.html must stay. First 6 minutes, faded in and out, 96 kbps.
 export const MUSIC_URL = 'assets/music-site.mp3';
 
 // Loudness, from 0 (silent) to 1 (full). Kept low so it sits behind the page.
