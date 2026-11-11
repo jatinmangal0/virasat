@@ -4,7 +4,7 @@
 import { createApi } from '../server/api/index.js';
 import { makePool } from '../server/lib/db.js';
 import { toWebHandler } from '../server/lib/web-handler.js';
-import { makeSmsSender, makeGoogleVerifier } from '../server/lib/providers.js';
+import { makeSmsSender, makeMailer, makeGoogleVerifier } from '../server/lib/providers.js';
 import { cloudinaryFromEnv } from '../server/lib/cloudinary.js';
 import { googlePlacesFromEnv } from '../server/lib/google-places.js';
 
@@ -13,6 +13,10 @@ const googleClientId = env('GOOGLE_CLIENT_ID');
 const handle = createApi({
   db: makePool(),
   sms: makeSmsSender(),
+  // email sign-in codes: on once RESEND_API_KEY and EMAIL_FROM are set in Vercel, off until then (a demo code
+  // shown on screen would let anyone sign in as any email)
+  mailer: makeMailer(),
+  allowDemoEmail: env('DEMO_EMAIL_LOGIN') === 'on',
   googleClientId,
   verifyGoogle: makeGoogleVerifier(googleClientId),
   secureCookies: true,

@@ -8,7 +8,7 @@ import { NetlifyDB } from '@netlify/database-dev';
 import { fileURLToPath } from 'node:url';
 import { createApi } from './api/index.js';
 import { createExpressApp } from './express-app.js';
-import { makeSmsSender, makeGoogleVerifier } from './lib/providers.js';
+import { makeSmsSender, makeMailer, makeGoogleVerifier } from './lib/providers.js';
 import { cloudinaryFromEnv } from './lib/cloudinary.js';
 import { googlePlacesFromEnv } from './lib/google-places.js';
 
@@ -22,8 +22,9 @@ const db = new pg.Pool({ connectionString: await local.start() });
 await local.applyMigrations(root + 'db/migrations');
 
 const sms = makeSmsSender();
+const mailer = makeMailer();
 const app = createExpressApp(createApi({
-  db, sms, googleClientId, verifyGoogle: makeGoogleVerifier(googleClientId), adminSetupCode,
+  db, sms, mailer, googleClientId, verifyGoogle: makeGoogleVerifier(googleClientId), adminSetupCode,
   adminEmails: process.env.ADMIN_EMAILS || '',
   cloudinary: cloudinaryFromEnv(),
   googlePlaces: googlePlacesFromEnv(),
@@ -32,6 +33,7 @@ app.listen(port, () => {
   console.log(`Virasat running at http://localhost:${port}   (editor page: /admin)`);
   console.log(`  Database: local Postgres in .data/db`);
   console.log(`  SMS: ${sms.mode === 'live' ? 'Twilio (live)' : 'demo mode (codes shown on screen)'}`);
+  console.log(`  Email codes: ${mailer.mode === 'live' ? 'Resend (live)' : 'demo mode (codes shown on screen)'}`);
   console.log(`  Google sign-in: ${googleClientId ? 'on' : 'off (set GOOGLE_CLIENT_ID)'}`);
   console.log(`  First-admin setup code: ${adminSetupCode}`);
 });

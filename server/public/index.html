@@ -187,8 +187,7 @@
 
       <div class="tabs" role="tablist">
         <button role="tab" class="tab" data-tab="phone" aria-selected="true">Phone OTP</button>
-        <button role="tab" class="tab" data-tab="login" aria-selected="false">Email log in</button>
-        <button role="tab" class="tab" data-tab="signup" aria-selected="false">Sign up</button>
+        <button role="tab" class="tab" data-tab="login" aria-selected="false">Email</button>
       </div>
 
       <form class="pane" data-pane="phone" id="phoneForm" novalidate>
@@ -200,29 +199,32 @@
           <button class="btn primary wide" type="submit">Send OTP</button>
         </div>
         <div class="step" data-step="code" hidden>
-          <p class="sent-to">We sent a 6-digit code to <strong id="sentTo"></strong> <button type="button" class="link-btn" id="changeNum">Change</button></p>
-          <div class="otp-boxes" id="otpBoxes">
+          <p class="sent-to">We sent a 6-digit code to <strong data-sent-to></strong> <button type="button" class="link-btn" data-change>Change</button></p>
+          <div class="otp-boxes" data-boxes>
             <input inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code"><input inputmode="numeric" maxlength="1" aria-label="Digit 2"><input inputmode="numeric" maxlength="1" aria-label="Digit 3"><input inputmode="numeric" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" aria-label="Digit 6">
           </div>
           <label class="new-name" hidden>Your name <input name="name" autocomplete="name" placeholder="What should Gaju call you?"></label>
           <button class="btn primary wide" type="submit">Verify &amp; continue</button>
-          <p class="resend"><button type="button" class="link-btn" id="resendBtn" disabled>Resend code</button> <span id="resendTimer"></span></p>
+          <p class="resend"><button type="button" class="link-btn" data-resend disabled>Resend code</button> <span data-timer></span></p>
         </div>
       </form>
 
-      <form class="pane" data-pane="login" id="loginForm" hidden novalidate>
-        <label>Email <input name="email" type="email" autocomplete="email" required></label>
-        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-        <button class="btn primary wide" type="submit">Log in</button>
-        <p class="switch">New here? <button type="button" class="link-btn" data-tab-go="signup">Make an account</button></p>
-      </form>
-
-      <form class="pane" data-pane="signup" id="signupForm" hidden novalidate>
-        <label>Your name <input name="name" autocomplete="name" required></label>
-        <label>Email <input name="email" type="email" autocomplete="email" required></label>
-        <label>Password <input name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
-        <button class="btn primary wide" type="submit">Create account</button>
-        <p class="switch">Already have one? <button type="button" class="link-btn" data-tab-go="login">Log in</button></p>
+      <form class="pane" data-pane="login" id="emailForm" hidden novalidate>
+        <div class="step" data-step="number">
+          <label>Email <input name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required></label>
+          <p class="hint">We email you a 6-digit code. No password needed.</p>
+          <button class="btn primary wide" type="submit">Email me a code</button>
+        </div>
+        <div class="step" data-step="code" hidden>
+          <p class="sent-to">We sent a 6-digit code to <strong data-sent-to></strong> <button type="button" class="link-btn" data-change>Change</button></p>
+          <p class="hint">Not there? Look in Spam or Promotions.</p>
+          <div class="otp-boxes" data-boxes>
+            <input inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code"><input inputmode="numeric" maxlength="1" aria-label="Digit 2"><input inputmode="numeric" maxlength="1" aria-label="Digit 3"><input inputmode="numeric" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" aria-label="Digit 6">
+          </div>
+          <label class="new-name" hidden>Your name <input name="name" autocomplete="name" placeholder="What should Gaju call you?"></label>
+          <button class="btn primary wide" type="submit">Verify &amp; continue</button>
+          <p class="resend"><button type="button" class="link-btn" data-resend disabled>Resend code</button> <span data-timer></span></p>
+        </div>
       </form>
 
       <p class="form-error" id="authError" role="alert"></p>

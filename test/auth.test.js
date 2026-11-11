@@ -7,27 +7,46 @@ let t, client, sent;
 before(async () => { t = await startServer(); ({ client, sent } = t); });
 after(() => t.stop());
 
-test('email sign up, me, logout, log in', async () => {
+test('email sign-in: a code is mailed, wrong code fails, right code signs up, then logs back in', async () => {
   const c = client();
-  let r = await c('/api/auth/signup', { name: 'Ravi', email: 'Ravi@Example.com', password: 'longenough' });
-  assert.equal(r.status, 201);
-  assert.equal(r.body.user.email, 'ravi@example.com');
-  r = await c('/api/me');
-  assert.equal(r.body.user.name, 'Ravi');
-  await c('/api/auth/logout', {});
-  r = await c('/api/me');
-  assert.equal(r.body.user, null);
-  r = await c('/api/auth/login', { email: 'ravi@example.com', password: 'wrongpass' });
-  assert.equal(r.status, 401);
-  r = await c('/api/auth/login', { email: 'ravi@example.com', password: 'longenough' });
+  let r = await c('/api/auth/email/request', { email: 'Ravi@Example.com' });
   assert.equal(r.status, 200);
+  assert.equal(r.body.email, 'ravi@example.com');
+  assert.equal(r.body.isNew, true);
+  const code = r.body.demoCode;
+  assert.match(code, /^\d{6}$/);
+  assert.equal(t.mails.at(-1).to, 'ravi@example.com');
+  assert.ok(t.mails.at(-1).text.includes(code));
+  assert.equal((await c('/api/auth/email/request', { email: 'ravi@example.com' })).status, 429, 'resend cooldown');
+  const wrong = code === '000000' ? '111111' : '000000';
+  assert.equal((await c('/api/auth/email/verify', { email: 'ravi@example.com', code: wrong })).status, 401);
+  r = await c('/api/auth/email/verify', { email: 'ravi@example.com', code, name: 'Ravi' });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.user.name, 'Ravi');
+  assert.deepEqual(r.body.user.via, ['email']);
+  assert.equal((await c('/api/auth/email/verify', { email: 'ravi@example.com', code })).status, 400, 'code is single-use');
+  await c('/api/auth/logout', {});
+  assert.equal((await c('/api/me')).body.user, null);
+  await t.db.query("UPDATE email_codes SET sent_at = 0");
+  r = await t.emailLogin(c, 'ravi@example.com');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.user.name, 'Ravi');
 });
 
-test('sign up rejects duplicates and weak input', async () => {
+test('nobody can sign up or log in with an email they have not proved: password routes are gone', async () => {
   const c = client();
-  assert.equal((await c('/api/auth/signup', { name: 'X', email: 'ravi@example.com', password: 'longenough' })).status, 409);
-  assert.equal((await c('/api/auth/signup', { name: 'X', email: 'nope', password: 'longenough' })).status, 400);
-  assert.equal((await c('/api/auth/signup', { name: 'X', email: 'x@y.com', password: 'short' })).status, 400);
+  assert.equal((await c('/api/auth/signup', { name: 'X', email: 'x@y.com', password: 'longenough' })).status, 410);
+  assert.equal((await c('/api/auth/login', { email: 'ravi@example.com', password: 'longenough' })).status, 410);
+  assert.equal((await c('/api/auth/email/request', { email: 'nope' })).status, 400);
+  assert.equal((await c('/api/me')).body.user, null);
+});
+
+test('email code locks after five wrong tries', async () => {
+  const c = client();
+  const { body } = await c('/api/auth/email/request', { email: 'lock@example.com' });
+  const wrong = body.demoCode === '000000' ? '111111' : '000000';
+  for (let i = 0; i < 5; i++) await c('/api/auth/email/verify', { email: 'lock@example.com', code: wrong });
+  assert.equal((await c('/api/auth/email/verify', { email: 'lock@example.com', code: body.demoCode })).status, 429);
 });
 
 test('phone OTP: request, wrong code, right code, resend cooldown', async () => {
@@ -67,30 +86,37 @@ test('Google sign-in creates, then reuses, the account', async () => {
   assert.deepEqual(r.body.user.via, ['google']);
   r = await c('/api/auth/google', { credential: 'good' });
   assert.equal(r.status, 200);
-  r = await c('/api/auth/signup', { name: 'Imposter', email: 'asha@example.com', password: 'longenough' });
-  assert.equal(r.status, 409, 'cannot attach a password to a Google account by email');
+  // proving the same address by email code reaches the same account
+  r = await t.emailLogin(client(), 'asha@example.com');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.user.id, (await c('/api/me')).body.user.id);
 });
 
-test('Google takes over a same-email password account and drops the password', async () => {
+test('Google takes over an old unchecked password account and signs its sessions out', async () => {
   const squatter = client();
-  await squatter('/api/auth/signup', { name: 'Squatter', email: 'neel@example.com', password: 'longenough' });
+  const ins = await t.db.query("INSERT INTO users (name, email, password_hash) VALUES ('Squatter', 'neel@example.com', 'scrypt$00$00') RETURNING id");
+  await t.db.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)', ['x'.repeat(64), ins.rows[0].id, Date.now() + 1e9]);
   const owner = client();
   const r = await owner('/api/auth/google', { credential: 'neel' });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.user.via, ['google']);
-  assert.equal((await squatter('/api/me')).body.user, null, 'old sessions are revoked');
-  assert.equal((await squatter('/api/auth/login', { email: 'neel@example.com', password: 'longenough' })).status, 401);
+  const row = (await t.db.query('SELECT password_hash, email_verified FROM users WHERE id = $1', [ins.rows[0].id])).rows[0];
+  assert.equal(row.password_hash, null);
+  assert.equal(row.email_verified, true);
+  assert.equal((await t.db.query('SELECT 1 FROM sessions WHERE user_id = $1', [ins.rows[0].id])).rowCount, 1, 'only the new session');
+  assert.equal((await squatter('/api/me')).body.user, null);
 });
 
 test('the browser learns the role of whoever is logged in', async () => {
   const c = client();
-  await c('/api/auth/login', { email: 'ravi@example.com', password: 'longenough' });
+  await t.db.query("UPDATE email_codes SET sent_at = 0");
+  await t.emailLogin(c, 'ravi@example.com');
   assert.equal((await c('/api/me')).body.user.role, 'learner');
 });
 
 test('delete my account removes the person and logs them out', async () => {
   const c = client();
-  const r = await c('/api/auth/signup', { name: 'Gone', email: 'gone@example.com', password: 'longenough' });
+  const r = await t.emailLogin(c, 'gone@example.com', 'Gone');
   assert.equal((await c('/api/auth/delete-account', {})).status, 400);
   assert.equal((await c('/api/auth/delete-account', { confirm: 'DELETE' })).status, 200);
   assert.equal((await c('/api/me')).body.user, null);
