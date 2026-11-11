@@ -1,4 +1,4 @@
-// The city's film behind the letter (Udaipur only, for now; Jatin, 11 Nov 2026).
+// The city's film behind the letter (Udaipur and Kolkata; Jatin, 11 Nov 2026).
 //
 // A video of the city, hosted by Virasat itself (not a YouTube embed), plays muted behind the scroll from the
 // moment the arch opens: before the dove comes, while it flies in, and while the closed scroll waits for the
@@ -10,14 +10,26 @@
 // It starts loading, hidden, the moment the gate is picked (warmFilm), so it is already playing when the arch
 // opens. The drawn scene (hero.js) stays underneath and shows until the film is playing, or if it can't play.
 // Visitors who ask for less motion or less data get no film in the background, but can still choose to watch.
+// Each film: `hd` (full quality, with sound: "Keep watching" and big screens), `sd` (a lighter 720p copy without
+// sound, for phones behind the letter), a still for while it loads, and its credit.
 const FILMS = {
   udaipur: {
-    // phones and small screens get the 720p copy; bigger screens the full-quality one
+    // "Udaipur | City Palace Tour | INDIA" by EXPLORER on YouTube, Creative Commons Attribution (reuse allowed);
+    // chosen by Jatin, 11 Nov 2026. Black letterbox bars cropped off; 1080p60 and 720p30 copies.
     hd: 'assets/film-udaipur-1080.mp4',
     sd: 'assets/film-udaipur-720.mp4',
     poster: 'assets/film-udaipur.webp',
-    // the video Jatin chose (11 Nov 2026); he says it is free to use. Credited and linked all the same.
     source: 'https://www.youtube.com/watch?v=Fh-7iGoNfBU',
+    title: 'Udaipur | City Palace Tour',
+    by: 'EXPLORER',
+    licence: 'CC BY',
+  },
+  kolkata: {
+    // Jatin's own file ("Kolkata vid.mp4", 11 Nov 2026, 1 min): no source to credit yet
+    hd: 'assets/film-kolkata-1080.mp4',
+    sd: 'assets/film-kolkata-720.mp4',
+    poster: 'assets/film-kolkata.webp',
+    source: '',
     title: '',
     by: '',
   },
@@ -78,8 +90,11 @@ export function showFilm(cityId) {
   layer().classList.add('shown');
   $('#city')?.classList.add('film-on');
   const credit = $('#filmCredit'), f = film.f;
-  credit.href = f.source;
-  credit.textContent = f.title ? `Film: ${f.title}${f.by ? ` · ${f.by}` : ''}` : 'Film: watch on YouTube';
+  credit.hidden = !f.source;
+  if (f.source) {
+    credit.href = f.source;
+    credit.textContent = `Film: ${f.title || 'watch on YouTube'}${f.by ? ` · ${f.by}` : ''}${f.licence ? ` (${f.licence})` : ''}`;
+  }
   $('#filmBar').hidden = false;
   if (!quiet() && film.video.paused) film.video.play().catch(() => {});
 }

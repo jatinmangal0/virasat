@@ -327,6 +327,7 @@ body.is-night .ds-city { opacity: 0; }
 }
 .film-watch:hover { background: var(--yellow, #ffd166); }
 .film-watch:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.film-credit[hidden] { display: none; }
 .film-credit { font-size: 12px; color: #fff6e0; text-decoration: none; background: #1d1714b3; padding: 3px 10px; border-radius: 99px; }
 .film-credit:hover, .film-credit:focus-visible { text-decoration: underline; }
 /* (bottom left: Skip has the bottom right.) While the film is watched, its own controls sit at the bottom, so
