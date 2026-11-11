@@ -4,6 +4,9 @@ export const VB = { w: 1600, h: 900 };
 export const GROUND = 640;   // building baseline
 export const WALK_Y = 712;   // where Gaju's feet touch the pavement
 export const GATES = { udaipur: 470, kolkata: 1135 };
+// How far the street is drawn past each side of the 1600-wide frame. Screens much wider than 16:9 show
+// these ends instead of cutting off the top of the scene (the kites and the city stamps over the gates).
+export const EXT = 340;
 
 const INK = '#3a2420';
 const svg = (inner, cls = '') =>
@@ -150,6 +153,16 @@ const goods = {
   },
 };
 
+// a house at the far ends of the street has a carved wooden door instead of a shop
+function homeDoor(x, w, trim) {
+  const cx = x + w / 2, dw = 54, dy = 548;
+  return `${r(cx - dw / 2 - 8, dy - 8, dw + 16, GROUND - dy + 8, trim, `stroke="${INK}" stroke-width="2"`)}
+    <path d="${roundArch(cx - dw / 2, dy, dw, GROUND - dy)}" fill="#7a4b2e" stroke="${INK}" stroke-width="2"/>
+    <line x1="${cx}" y1="${dy + 8}" x2="${cx}" y2="${GROUND}" stroke="${INK}" stroke-width="1.5"/>
+    ${[0, 1, 2].map((i) => `<circle cx="${cx - 12}" cy="${dy + 40 + i * 18}" r="2" fill="#e9c46a"/><circle cx="${cx + 12}" cy="${dy + 40 + i * 18}" r="2" fill="#e9c46a"/>`).join('')}
+    ${r(cx - dw / 2 - 14, GROUND - 6, dw + 28, 6, trim, `stroke="${INK}" stroke-width="1.5"`)}`;
+}
+
 // ---------- buildings ----------
 function rajBuilding({ x, w, h, fill, trim, win, shop, chhatriAt, creepers = [] }) {
   const top = GROUND - h;
@@ -185,7 +198,7 @@ function rajBuilding({ x, w, h, fill, trim, win, shop, chhatriAt, creepers = [] 
     }
     g += r(x, fy + 86, w, 5, trim, 'opacity=".55"');
   }
-  g += shopfront(x, w, shop);
+  g += shop ? shopfront(x, w, shop) : homeDoor(x, w, trim);
   if (chhatriAt != null) g += chhatri(x + chhatriAt, top - 2, 40, trim);
   for (const [cx, cy, s] of creepers) g += creeper(x + cx, top + cy, s);
   return `<g>${g}</g>`;
@@ -228,7 +241,7 @@ function calBuilding({ x, w, h, fill, trim, shutter, shop, tank = true, clothes 
     }
     if (ac && f === floors - 1) g += `${r(x + 10, fy + 34, 26, 18, '#e8e4dc', `stroke="${INK}" stroke-width="1.2" rx="2"`)}<circle cx="${x + 23}" cy="${fy + 43}" r="6" fill="none" stroke="#999"/>`;
   }
-  g += shopfront(x, w, shop);
+  g += shop ? shopfront(x, w, shop) : homeDoor(x, w, trim);
   return `<g>${g}</g>`;
 }
 
@@ -360,7 +373,7 @@ function skyLayer() {
   return svg(`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#f7c9c0"/><stop offset=".55" stop-color="#fbdcd0"/><stop offset="1" stop-color="#fde9dc"/></linearGradient>
       <radialGradient id="sun"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#ffd98a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
-    ${r(-200, -200, 2000, 1300, 'url(#sky)')}
+    ${r(-200 - EXT * 2, -200, 2000 + EXT * 4, 1300, 'url(#sky)')}
     <circle cx="1300" cy="150" r="140" fill="url(#sun)"/><circle cx="1300" cy="150" r="46" fill="#fff0c2"/>
     ${clouds}${kites}${birds}`, 'layer-svg');
 }
@@ -368,8 +381,8 @@ function skyLayer() {
 function skylineLayer() {
   const pale = '#e7aaa3', paler = '#efc1b9';
   // Aravalli hills and the City Palace on the left
-  let left = `<path d="M-100,420 Q60,250 220,330 T520,300 T820,380 V640 H-100 Z" fill="${paler}"/>
-    <path d="M-100,460 Q120,330 300,390 T700,380 V640 H-100 Z" fill="${pale}" opacity=".7"/>`;
+  let left = `<path d="M-460,400 Q-300,300 -100,420 Q60,250 220,330 T520,300 T820,380 V640 H-460 Z" fill="${paler}"/>
+    <path d="M-460,450 Q-280,360 -100,460 Q120,330 300,390 T700,380 V640 H-460 Z" fill="${pale}" opacity=".7"/>`;
   left += r(90, 300, 380, 140, pale) + r(130, 260, 120, 60, pale) + r(300, 270, 140, 50, pale);
   for (const [cx, w] of [[150, 30], [190, 40], [235, 30], [330, 36], [380, 44], [430, 30]]) left += dome(cx, cx < 260 ? 262 : 272, w, pale, 'none');
   for (let i = 0; i < 12; i++) left += `<path d="${pointedArch(104 + i * 30, 340, 14, 24)}" fill="${paler}"/>`;
@@ -380,7 +393,8 @@ function skylineLayer() {
   let truss = '';
   for (let i = 0; i < 26; i++) truss += `<line x1="${1240 + i * 15}" y1="370" x2="${1248 + i * 15}" y2="${300 + Math.abs(13 - i) * 4}" stroke="${pale}" stroke-width="3"/>`;
   right += `${r(1250, 250, 22, 130, pale)}${r(1560, 250, 22, 130, pale)}
-    <path d="M1200,290 Q1420,370 1640,290" stroke="${pale}" stroke-width="6" fill="none"/>${truss}${r(1200, 368, 440, 10, pale)}`;
+    <path d="M1200,290 Q1420,370 1640,290" stroke="${pale}" stroke-width="6" fill="none"/>${truss}${r(1200, 368, 440, 10, pale)}
+    <path d="M1560,640 V420 Q1760,330 1960,410 V640 Z" fill="${paler}"/>`;
   return svg(`<g class="skyline">${left}${right}</g>`, 'layer-svg');
 }
 
@@ -401,6 +415,13 @@ function buildingsLayer() {
     calBuilding({ x: 1435, w: 185, h: 350, fill: '#ef9b86', trim: '#fff0e6', shutter: '#3f8f6a', tank: false,
       shop: { sign: 'PHUCHKA', signFont: 'Bowlby One, sans-serif', num: 24, goods: goods.phuchka, awning: ['#f2b33d', '#e0503c'] } }),
   ];
+  // the ends of the street, seen only on very wide screens: two more houses on each side
+  const ends = [
+    rajBuilding({ x: -200, w: 180, h: 380, fill: '#e9967a', trim: '#fbe3d6', win: '#7b2f45', chhatriAt: 60 }),
+    rajBuilding({ x: -380, w: 180, h: 340, fill: '#f6b98f', trim: '#fff0e0', win: '#7b3b2a', creepers: [[150, 30, 1]] }),
+    calBuilding({ x: 1620, w: 170, h: 370, fill: '#c9a0c9', trim: '#f7eef7', shutter: '#2f6b4f', clothes: false, ac: false }),
+    calBuilding({ x: 1790, w: 170, h: 340, fill: '#f2c14e', trim: '#fff3d6', shutter: '#3f8f6a', tank: false }),
+  ];
   // the lane between the two halves, with a lantern string
   const lane = `${r(770, 380, 62, 260, '#e7aaa3', 'opacity=".5"')}
     <path d="M770,380 L800,640 M832,380 L802,640" stroke="#d98f86" stroke-width="1"/>`;
@@ -412,7 +433,7 @@ function buildingsLayer() {
     person(1360, GROUND + 2, { top: '#f2b33d', sari: true, skin: '#8a5636', s: 0.95 }),
     person(1540, GROUND + 2, { top: '#e0503c', bottom: '#2f3c6b' }),
   ].join('');
-  return svg(`${lane}${B.join('')}${people}`, 'layer-svg');
+  return svg(`${lane}${ends.join('')}${B.join('')}${people}`, 'layer-svg');
 }
 
 function wiresLayer() {
@@ -431,6 +452,8 @@ function wiresLayer() {
     'M-20,215 Q400,265 820,225 T1640,230',
     'M-20,235 Q420,290 820,248 T1640,252',
     'M-20,255 Q380,300 820,272 T1640,276',
+    'M-400,190 Q-210,200 -20,215', 'M-400,210 Q-210,222 -20,235', 'M-400,232 Q-210,244 -20,255',
+    'M1640,230 Q1820,250 2000,252', 'M1640,252 Q1820,272 2000,274', 'M1640,276 Q1820,296 2000,298',
   ].map((d) => `<path d="${d}" stroke="#2b2b2b" stroke-width="1.6" fill="none"/>`).join('');
   const crows = [[300, 250], [338, 252], [1250, 254]].map(([x, y], i) =>
     `<g class="crow" style="--d:${i}s;transform-origin:${x}px ${y}px"><ellipse cx="${x}" cy="${y - 9}" rx="9" ry="7" fill="#2b2b2b"/><circle cx="${x + 7}" cy="${y - 15}" r="4.5" fill="#2b2b2b"/><path d="M${x + 11},${y - 15} l5,1 l-5,2 Z" fill="#555"/><path d="M${x - 8},${y - 7} l-8,4 l6,-8 Z" fill="#2b2b2b"/></g>`).join('');
@@ -496,16 +519,17 @@ function scooter(x, y) {
 }
 
 function roadLayer() {
-  let pave = r(-100, GROUND, 1800, 72, '#d98a74');
+  const L = -100 - EXT, RW = 1800 + EXT * 2;
+  let pave = r(L, GROUND, RW, 72, '#d98a74');
   for (let y = GROUND + 12; y < GROUND + 72; y += 12)
-    for (let x = -100 + ((y / 12) % 2) * 20; x < 1700; x += 40) pave += r(x, y, 38, 1.3, '#c4705b', 'opacity=".7"');
+    for (let x = L + ((y / 12) % 2) * 20; x < L + RW; x += 40) pave += r(x, y, 38, 1.3, '#c4705b', 'opacity=".7"');
   let kerb = '';
-  for (let x = -100; x < 1700; x += 40) kerb += r(x, GROUND + 72, 20, 12, '#2b2b2b') + r(x + 20, GROUND + 72, 20, 12, '#f2c230');
+  for (let x = L; x < L + RW; x += 40) kerb += r(x, GROUND + 72, 20, 12, '#2b2b2b') + r(x + 20, GROUND + 72, 20, 12, '#f2c230');
   let dash = '';
-  for (let x = -60; x < 1700; x += 90) dash += r(x, 800, 50, 7, '#f7f2ea');
+  for (let x = -60 - 90 * 4; x < L + RW; x += 90) dash += r(x, 800, 50, 7, '#f7f2ea');
   return svg(`${pave}${kerb}
-    ${r(-100, GROUND + 84, 1800, 200, '#8f8c95')}
-    ${r(-100, GROUND + 84, 1800, 8, '#76737c')}${dash}
+    ${r(L, GROUND + 84, RW, 200, '#8f8c95')}
+    ${r(L, GROUND + 84, RW, 8, '#76737c')}${dash}
     <g class="veh veh-taxi">${taxi(0, 738)}</g>
     <g class="veh veh-auto">${auto(0, 790)}</g>
     <g class="veh veh-scooter">${scooter(0, 812)}</g>`, 'layer-svg');

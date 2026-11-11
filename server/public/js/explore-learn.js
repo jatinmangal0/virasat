@@ -2,21 +2,23 @@
 // the city, all made from the same checked content as the letter, the timeline and the map (nothing is written
 // here):
 //   Flashcards        turn a card, then Got it / Again (explore-cards.js)
-//   Story of the city the city's checked history, one page at a time, oldest first
 //   Quick check       read a fact with its name hidden, pick the right name from three
 //   Place walk        the team's written-up heritage places, one stop at a time, each one findable on the map
+// Story of the city was taken off the shelf on 11 Nov at Jatin's request (playStory below is unused for now).
+// The shelf is a black kathputli stage (11 Nov, Jatin): one string puppet per way to learn comes down on two
+// strings, dressed for the city (kathputli.js), with its name and progress on a label under its feet.
 // Learning earns points from the same points system as the games (points.js), and shows the total as it grows.
 import { $, $$, fit, reduced } from './lib.js';
 import { motifSVG } from './motifs.js';
 import { renderCards } from './explore-cards.js';
 import { earn as earnPoints, pointsChip } from './points.js';
 import { cardsOf, toldPlaces, shuffle, store, yearNum } from './explore-data.js';
+import { puppetsFor, KP, HANDS, KP_DEFS, kathputliSVG } from './kathputli.js';
 
 let S;   // { ctx, run, panel, showTab, showPlaceOnMap } from explore.js
 
 const ACTS = [
   { id: 'cards', icon: '🗂️', title: 'Flashcards', blurb: 'Look at the card, guess, then turn it over. Keep the ones you know.', ok: (d) => d.cards.length >= 4 },
-  { id: 'story', icon: '📜', title: 'Story of the city', blurb: 'The city\'s history, one page at a time, from the oldest day to now.', ok: (d) => d.events.length >= 3 },
   { id: 'check', icon: '🔎', title: 'Quick check', blurb: 'Read a fact with its name hidden. Which one is it?', ok: (d) => d.check.length >= 4 },
   { id: 'walk', icon: '🚶', title: 'Place walk', blurb: 'A walk past the city\'s heritage places, with each one on the map.', ok: (d) => d.places.length >= 3 },
 ];
@@ -55,20 +57,31 @@ function drawShelf() {
   S.run.onLeave?.();
   S.run.onLeave = S.run.onResize = null;
   const ready = ACTS.filter((a) => a.ok(d));
-  S.panel.innerHTML = ready.length ? `
-    <div class="ln-top"><p class="ln-intro">${['', 'One way', 'Two ways', 'Three ways', 'Four ways'][ready.length]} to learn about ${esc(S.run.c.name)}, all from the team's checked facts, history and places.</p><span class="ln-chip" id="lnChip"></span></div>
-    <div class="ln-shelf">${ready.map((a) => `<button class="ln-tile" data-act="${a.id}">
-        <span class="ln-icon" aria-hidden="true">${a.icon}</span>
-        <b>${esc(a.title)}</b><span>${esc(a.blurb)}</span>
-        <small>${progressLine(a, d)}</small></button>`).join('')}</div>`
-    : `<p class="ex-note">${esc(S.run.c.name)}'s lessons open once a few more facts are checked.</p>`;
-  $$('.ln-tile', S.panel).forEach((b) => b.addEventListener('click', () => { S.ctx.sound?.tap(); open(ACTS.find((a) => a.id === b.dataset.act)); }));
+  if (!ready.length) { S.panel.innerHTML = `<p class="ex-note">${esc(S.run.c.name)}'s lessons open once a few more facts are checked.</p>`; return; }
+  // the puppets come down the first time Learn opens on this visit; coming back they are already there
+  const drop = !S.run.lnSeen && !reduced();
+  S.run.lnSeen = true;
+  const set = puppetsFor(S.run.id);
+  const strings = HANDS.map(([x, y]) => `<i class="kp-string" style="left:${(x / KP.w) * 100}%;bottom:${100 - (y / KP.h) * 100}%"></i>`).join('');
+  S.panel.innerHTML = `
+    <div class="kp kp-learn ${drop ? 'drop' : ''}">
+      ${KP_DEFS}
+      <h2 class="sr-only">Ways to learn about ${esc(S.run.c.name)}</h2>
+      <span class="ln-chip kp-chip" id="lnChip"></span>
+      <ul class="kp-row">
+        ${ready.map((a, i) => `<li class="kp-col" style="--i:${i}">
+          <button class="kp-btn" data-act="${a.id}" aria-label="${esc(a.title)}. ${esc(a.blurb)} ${esc(progressLine(a, d))}.">
+            <span class="kp-fig"><span class="kp-sway">${strings}${kathputliSVG(set[i % set.length])}</span></span>
+            <span class="kp-label"><span>${esc(a.title)}<small>${esc(progressLine(a, d))}</small></span></span>
+          </button></li>`).join('')}
+      </ul>
+    </div>`;
+  $$('.kp-btn', S.panel).forEach((b) => b.addEventListener('click', () => { S.ctx.sound?.tap(); open(ACTS.find((a) => a.id === b.dataset.act)); }));
   fillChip();
 }
 
 function progressLine(a, d) {
   if (a.id === 'cards') { const n = (store(`cards.${S.run.id}`) || []).length; return n ? `${Math.min(n, d.cards.length)} of ${d.cards.length} cards known` : `${d.cards.length} cards`; }
-  if (a.id === 'story') { const p = store(doneKey('story')); return p?.done ? 'Read to the end ✓' : p?.at ? `Page ${p.at + 1} of ${d.events.length}` : `${d.events.length} pages`; }
   if (a.id === 'check') { const b = store(doneKey('check')); return b != null ? `Your best: ${b} first time` : `${Math.min(8, d.check.length)} questions a round`; }
   const seen = (store(doneKey('walk')) || []).length;
   return seen ? `${Math.min(seen, d.places.length)} of ${d.places.length} places visited` : `${d.places.length} places`;

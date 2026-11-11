@@ -15,13 +15,18 @@ test('an address in ADMIN_EMAILS is admin from the first Google sign-in', async 
   assert.equal((await c('/api/admin/users')).status, 200);
 });
 
-test('a password account with a listed address is not admin: the email was never checked', async () => {
+test('an old password account with a listed address is not admin: the email was never checked', async () => {
   await t.db.query("INSERT INTO admin_emails (email) VALUES ('asha@example.com')");
+  await t.db.query("INSERT INTO users (name, email, password_hash) VALUES ('Fake Asha', 'asha@example.com', 'scrypt$00$00')");
+  assert.equal((await t.db.query("SELECT role FROM users WHERE email = 'asha@example.com'")).rows[0].role, 'learner');
+});
+
+test('a listed address proved by an emailed code is admin', async () => {
+  await t.db.query("INSERT INTO admin_emails (email) VALUES ('mail@example.com')");
   const c = t.client();
-  const r = await c('/api/auth/signup', { name: 'Fake Asha', email: 'asha@example.com', password: 'longenough' });
-  assert.equal(r.body.user.role, 'learner');
-  assert.equal((await c('/api/me')).body.user.role, 'learner');
-  assert.equal((await c('/api/admin/users')).status, 403);
+  const r = await t.emailLogin(c, 'mail@example.com', 'Mail');
+  assert.equal(r.body.user.role, 'admin');
+  assert.equal((await c('/api/admin/users')).status, 200);
 });
 
 test('signing in with Google takes that account over and makes it admin', async () => {

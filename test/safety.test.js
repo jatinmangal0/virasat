@@ -18,8 +18,8 @@ test('without real SMS, the live site switches phone login off instead of showin
   assert.equal(t.sent.length, 0);
 });
 
-test('email sign-up still works with phone login off', async () => {
-  const r = await t.client()('/api/auth/signup', { name: 'Ira', email: 'ira@example.com', password: 'longenough' });
+test('email sign-in still works with phone login off', async () => {
+  const r = await t.emailLogin(t.client(), 'ira@example.com', 'Ira');
   assert.equal(r.status, 201);
 });
 
@@ -72,3 +72,16 @@ test('a city has its own address, and an unknown one gets the 404 page', async (
   assert.match(await lost.text(), /This lane leads nowhere/);
 });
 
+
+test('without a real mailer, the live site switches email sign-in off instead of showing the code', async () => {
+  const live = await startServer({ allowDemoSms: false, allowDemoEmail: false });
+  try {
+    const c = live.client();
+    assert.equal((await c('/api/config')).body.emailMode, 'off');
+    const r = await c('/api/auth/email/request', { email: 'someone@example.com' });
+    assert.equal(r.status, 503);
+    assert.equal(r.body.demoCode, undefined);
+    assert.equal((await c('/api/auth/email/verify', { email: 'someone@example.com', code: '123456' })).status, 503);
+    assert.equal(live.mails.length, 0);
+  } finally { await live.stop(); }
+});

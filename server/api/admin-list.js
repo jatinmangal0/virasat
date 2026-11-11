@@ -1,9 +1,8 @@
 // The admin email list: anyone who signs in with Google using a listed address is an admin.
 //
-// The list is the admin_emails table plus the ADMIN_EMAILS setting (comma-separated). Only accounts that
-// signed in with Google count, because Google has checked that the person owns the address. An email
-// typed at sign-up is never checked, so a password account with a listed address stays a learner until
-// its owner signs in with Google (which also takes the account over and drops the old password).
+// The list is the admin_emails table plus the ADMIN_EMAILS setting (comma-separated). Only checked addresses
+// count: an account that signed in with Google, or typed the code we emailed (email_verified). An old password
+// account's email was never checked, so it stays a learner until its owner proves the address.
 //
 // The role is written to the database, so the Team tab shows them as admin and every role check on the
 // server sees it. Removing an address from the list does not demote anyone: change their role on the Team tab.
@@ -24,9 +23,9 @@ export function makeAdminList({ db, adminEmails = '', ttlMs = 60_000 }) {
     return cached.has(email);
   }
 
-  // Returns the user, made admin if their Google-checked email is on the list.
+  // Returns the user, made admin if their checked email is on the list.
   return async function applyAdminList(user) {
-    if (!user || user.role === 'admin' || !user.google_sub || !user.email) return user;
+    if (!user || user.role === 'admin' || !(user.google_sub || user.email_verified) || !user.email) return user;
     if (!(await listed(clean(user.email)))) return user;
     const row = (await db.query("UPDATE users SET role = 'admin' WHERE id = $1 RETURNING *", [user.id])).rows[0];
     await db.query(

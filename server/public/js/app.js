@@ -1,6 +1,7 @@
-import { buildScene, grain, VB, GATES } from './scene.js';
-import { initCity, openCity, warmCity } from './city.js';
-import { initExplore, openExplore, closeExplore, exploreIsOpen } from './explore.js';
+import { buildScene, grain, VB, GATES, EXT } from './scene.js';
+import { initCity, openCity, openCityNow, savedCityY, warmCity } from './city.js';
+import { filmEscape, stopFilm } from './film.js';
+import { initExplore, openExplore, closeExplore, exploreIsOpen, exploreCity, exploreBack, exploreShowTab } from './explore.js';
 import { stampHTML } from './stamps.js';
 import { initClasses, openJoin } from './classes.js';
 import { $, $$, sleep, clamp, esc, reduced, api } from './lib.js';
@@ -46,14 +47,15 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
-// ---------------- sound (effects, Gaju's footsteps, background music) ----------------
+// ---------------- sound (background music only, for now) ----------------
 const sound = makeSound(() => state.sound);
 // browsers allow sound only after a click, tap or key press, so the first one anywhere starts it
 const unlockSound = () => { sound.unlock(); for (const e of ['pointerdown', 'keydown', 'touchend']) removeEventListener(e, unlockSound, true); };
 for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlockSound, true);
 function showSoundBtn() {
   $('#soundBtn').setAttribute('aria-pressed', state.sound);
-  $('#soundBtn').setAttribute('aria-label', state.sound ? 'Turn sound off' : 'Turn sound on');
+  $('#soundBtn').setAttribute('aria-label', state.sound ? 'Turn music off' : 'Turn music on');
+  $('#soundBtn').title = state.sound ? 'Music on' : 'Music off';
 }
 
 // ---------------- ticker, drawer, header ----------------
@@ -166,12 +168,11 @@ function setupChrome() {
     showSoundBtn();
     sound.unlock();
     sound.update();
-    if (state.sound) sound.ding();
   };
   // In a city, PageDown / Space / → move down a screen and PageUp / ← move back: classroom clickers send these.
   document.addEventListener('keydown', (e) => {
     const view = $('#city');
-    if (view.hidden || exploreIsOpen() || !$('#kit').hidden || $$('.modal').some((m) => !m.hidden) || e.target.closest('input, textarea, select, button, a')) return;
+    if (view.hidden || exploreIsOpen() || !$('#kit').hidden || $$('.modal').some((m) => !m.hidden) || e.target.closest('input, textarea, select, button, a, video') || view.classList.contains('film-watching')) return;
     const down = ['PageDown', ' ', 'ArrowRight'].includes(e.key) && !e.shiftKey, up = ['PageUp', 'ArrowLeft'].includes(e.key) || (e.key === ' ' && e.shiftKey);
     if (!down && !up) return;
     e.preventDefault();
@@ -181,7 +182,8 @@ function setupChrome() {
     if (e.key !== 'Escape') return;
     const m = $$('.modal').find((x) => !x.hidden);
     if (m) closeModal(m);
-    else if (exploreIsOpen()) leaveExplore();
+    else if (exploreIsOpen()) exploreBack();
+    else if (!$('#city').hidden && filmEscape()) { /* back from the film to the letter */ }
     else if (!$('#city').hidden) $('#cityBack').click();
     else if (state.busy) cancelWalk();
     else closeDrawer();
@@ -279,7 +281,18 @@ function setupStreet() {
     // On tall phone screens, show about two screen-widths of street and let the camera pan.
     let wh = W < H ? Math.min(H, (W * 2 * VB.h) / VB.w) : H;
     let ww = (wh * VB.w) / VB.h;
-    if (ww < W) { ww = W; wh = (W * VB.h) / VB.w; }
+    if (ww < W) {
+      // A screen wider than the 16:9 frame: filling the width would cut off the top of the scene (the kites
+      // and the city stamps over the gates). Fit the height instead, keeping at most the top TOP_CUT of the
+      // frame hidden, and let the ends of the street (EXT, drawn past both sides) fill the width. Only a
+      // screen wider than even those ends goes back to cutting the top.
+      const TOP_CUT = 24;
+      wh = (H * VB.h) / (VB.h - TOP_CUT);
+      ww = (wh * VB.w) / VB.h;
+      const most = (VB.w + 2 * (EXT - 20)) / VB.w;
+      if (ww * most < W) { ww = W / most; wh = (ww * VB.h) / VB.w; }
+      if (ww > W) { ww = W; wh = (W * VB.h) / VB.w; }
+    }
     const stage = $('#stage');
     stage.style.width = ww + 'px';
     stage.style.height = wh + 'px';
@@ -291,9 +304,11 @@ function setupStreet() {
 }
 
 // Pins and stamps need the cities from the database, so they arrive after the street is drawn.
+// They sit in the road's layer, in front of the overhead wires, crows and bunting, so nothing on the
+// street ever covers a city's stamp or name.
 function addPins() {
   const pins = [['udaipur', 'u', GATES.udaipur, 168, 'Udaipur'], ['kolkata', 'k', GATES.kolkata + 100, 178, 'Kolkata']];
-  scene.layers.buildings.insertAdjacentHTML('beforeend', pins.filter(([id]) => CITIES[id]).map(([id, cls, x, y, label]) => `
+  scene.layers.road.insertAdjacentHTML('beforeend', pins.filter(([id]) => CITIES[id]).map(([id, cls, x, y, label]) => `
     <button class="pin ${cls}" data-go="${id}" style="left:${(x / VB.w) * 100}%;top:${(y / VB.h) * 100}%" aria-label="Walk to ${label}">
       <span class="pin-face">${stampHTML(CITIES[id])}</span><span class="pin-label">${label}</span>
     </button>`).join(''));
@@ -399,22 +414,42 @@ const pathParts = () => location.pathname.replace(/^\/|\/$/g, '').split('/');
 const cityInPath = () => { const id = pathParts()[0]; return CITIES[id] ? id : null; };
 const exploreInPath = () => (pathParts()[1] === 'explore' ? cityInPath() : null);
 const HOME_TITLE = document.title;
-function setAddress(city, sub = '') {
+function setAddress(city, sub = '', extra = {}) {
   const path = (city ? `/${city}${sub ? `/${sub}` : ''}` : '/') + location.search;
-  if (location.pathname + location.search !== path) history.pushState({ city, sub }, '', path);
+  if (location.pathname + location.search !== path) history.pushState({ city, sub, ...extra }, '', path);
   document.title = city ? `${sub === 'explore' ? 'Explore ' : ''}${CITIES[city].name} · Virasat` : HOME_TITLE;
 }
+
+// A refresh (or the browser's Back/Forward into a page) goes straight back to that page: no walk, no dove.
+const navType = performance.getEntriesByType?.('navigation')?.[0]?.type || 'navigate';
+const returning = navType === 'reload' || navType === 'back_forward';
 
 // The Explore page opens over the city (from the end of its timeline) or over the street (a shared link).
 function goExplore(city) {
   if (!CITIES[city]) return;
-  setAddress(city, 'explore');
+  // fromCity marks that the page below this one in the browser's history is the city's letter
+  setAddress(city, 'explore', { fromCity: !$('#city').hidden });
   openExplore(city, { fromCity: !$('#city').hidden });
 }
+// Explore's round Back on the map (Escape too) goes back one step: to the city's timeline, never the street.
 function leaveExplore() {
+  const city = exploreCity();
+  // the city's letter is the page before this one: step back to it, so the browser's history stays a straight line
+  if (history.state?.fromCity && cityInPath() === city) { history.back(); return; }
   closeExplore();
-  const open = !$('#city').hidden ? state.city : null;
-  setAddress(open);
+  if (!city) { setAddress(null); return; }
+  history.replaceState({ city }, '', `/${city}${location.search}`);
+  document.title = `${CITIES[city].name} · Virasat`;
+  if ($('#city').hidden) showCityNow(city, 'end');
+}
+
+// Open a city's letter straight away, at the place the visitor left it (or at `fallback`).
+function showCityNow(city, fallback = null) {
+  if (!CITIES[city]) return;
+  const my = ++state.seq;
+  state.busy = false;
+  scene.running = false; // the street is hidden behind the city; let it rest
+  openCityNow(city, my, { at: savedCityY(city) ?? fallback });
 }
 
 async function goToCity(city, { quick = false } = {}) {
@@ -458,6 +493,7 @@ async function goToCity(city, { quick = false } = {}) {
 // Stop Gaju's walk to a gate (Back or Escape before the city has opened), so no city opens after the visitor left.
 function cancelWalk() {
   state.seq++;
+  stopFilm(); // it had started loading for the city that is no longer coming
   state.afterAuth = null;
   resetStreet();
 }
@@ -486,21 +522,28 @@ function closeModal(m) {
   if ($('#city').hidden) document.body.classList.remove('locked');
 }
 
-function setAuthTab(tab) {
+function setAuthTab(tab, signupTitle) {
   $$('#authModal .tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === tab));
   $$('#authModal .pane').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
   $('#authError').textContent = '';
-  $('#authTitle').textContent = tab === 'signup' ? 'Sign your passport' : 'Welcome back';
+  if (signupTitle !== undefined) $('#authTitle').textContent = signupTitle ? 'Sign your passport' : 'Welcome back';
 }
 
 // Google is the main way in; email (and phone, where it is switched on) are below it.
 function openAuth(tab, reason) {
   // the live site has no real SMS yet, so phone login is switched off there (smsMode 'off')
   const phoneOn = state.config.smsMode !== 'off';
+  // email sign-in mails a code; it stays off on the live site until a mailer is set up (emailMode 'off')
+  const emailOn = state.config.emailMode !== 'off';
   $('#authModal .tab[data-tab="phone"]').hidden = !phoneOn;
+  $('#authModal .tab[data-tab="login"]').hidden = !emailOn;
+  $('#authModal .tabs').hidden = !phoneOn && !emailOn;
+  const signupTitle = tab === 'signup';
+  if (tab === 'signup') tab = 'login';
   if (!tab) tab = phoneOn && !state.config.googleClientId ? 'phone' : 'login';
   if (tab === 'phone' && !phoneOn) tab = 'login';
-  setAuthTab(tab === 'signup' ? 'signup' : tab === 'login' ? 'login' : 'phone');
+  if (tab === 'login' && !emailOn) tab = phoneOn ? 'phone' : 'none';
+  setAuthTab(tab, signupTitle);
   $('#authSub').textContent = reason || 'Sign your passport and Virasat keeps your stamps, seals and points on any device.';
   openModal($('#authModal'));
   renderGoogle({ oneTap: true });
@@ -534,105 +577,102 @@ function setupAuth() {
   $$('[data-auth]').forEach((b) => b.addEventListener('click', () => openAuth(b.dataset.auth)));
   const err = (m) => { $('#authError').textContent = m || ''; };
 
-  $('#loginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const f = e.currentTarget, fd = new FormData(f);
-    busyBtn(f, true);
-    const r = await api('/api/auth/login', { email: fd.get('email'), password: fd.get('password') });
-    busyBtn(f, false);
-    if (!r.ok) return err(r.data.error);
-    f.reset();
-    onAuthed(r.data.user, false);
+  // Phone and email both sign in with a 6-digit code: one flow drives both forms.
+  const phoneFlow = codeFlow($('#phoneForm'), {
+    request: (raw) => api('/api/auth/otp/request', { phone: raw }),
+    verify: (to, code, name) => api('/api/auth/otp/verify', { phone: to, code, name }),
+    sentTo: (d) => d.phone,
+    onCode: (c) => showSms(c),
+    done: () => hideSms(),
+  });
+  codeFlow($('#emailForm'), {
+    request: (raw) => api('/api/auth/email/request', { email: raw }),
+    verify: (to, code, name) => api('/api/auth/email/verify', { email: to, code, name }),
+    sentTo: (d) => d.email,
+    // only on your own computer (demo mailer): the code comes back so the form can be tried without email
+    onCode: (c) => err(`Demo code (no email is sent on this computer): ${c}`),
   });
 
-  $('#signupForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const f = e.currentTarget, fd = new FormData(f);
-    busyBtn(f, true);
-    const r = await api('/api/auth/signup', { name: fd.get('name'), email: fd.get('email'), password: fd.get('password') });
-    busyBtn(f, false);
-    if (!r.ok) return err(r.data.error);
-    f.reset();
-    onAuthed(r.data.user, true);
-  });
-
-  // phone + OTP
-  const form = $('#phoneForm'), boxes = $$('#otpBoxes input');
-  let phone = null, isNew = false, timer;
-  const stepTo = (s) => $$('.step', form).forEach((x) => { x.hidden = x.dataset.step !== s; });
-  const code = () => boxes.map((b) => b.value).join('');
-  const fillCode = (c) => { boxes.forEach((b, k) => { b.value = c[k] || ''; }); boxes[Math.min(c.length, 5)].focus(); };
-  const startTimer = (secs) => {
-    const btn = $('#resendBtn'), lab = $('#resendTimer');
-    btn.disabled = true;
-    clearInterval(timer);
-    let left = secs;
-    const tick = () => {
-      lab.textContent = left > 0 ? `in ${left}s` : '';
-      if (left <= 0) { btn.disabled = false; clearInterval(timer); }
-      left--;
+  function codeFlow(form, opts) {
+    const boxes = $$('[data-boxes] input', form), nameIn = form.querySelector('[name=name]');
+    let to = null, isNew = false, timer;
+    const stepTo = (s) => $$('.step', form).forEach((x) => { x.hidden = x.dataset.step !== s; });
+    const code = () => boxes.map((b) => b.value).join('');
+    const fillCode = (c) => { boxes.forEach((b, k) => { b.value = c[k] || ''; }); boxes[Math.min(c.length, 5)].focus(); };
+    const startTimer = (secs) => {
+      const btn = form.querySelector('[data-resend]'), lab = form.querySelector('[data-timer]');
+      btn.disabled = true;
+      clearInterval(timer);
+      let left = secs;
+      const tick = () => {
+        lab.textContent = left > 0 ? `in ${left}s` : '';
+        if (left <= 0) { btn.disabled = false; clearInterval(timer); }
+        left--;
+      };
+      tick();
+      timer = setInterval(tick, 1000);
     };
-    tick();
-    timer = setInterval(tick, 1000);
-  };
-  const request = async (raw) => {
-    const r = await api('/api/auth/otp/request', { phone: raw });
-    if (!r.ok) { err(r.data.error); return false; }
-    phone = r.data.phone; isNew = r.data.isNew;
-    $('#sentTo').textContent = phone;
-    form.querySelector('.new-name').hidden = !isNew;
-    stepTo('code');
-    fillCode('');
-    startTimer(r.data.resendIn || 30);
-    err('');
-    if (r.data.demoCode) showSms(r.data.demoCode);
-    return true;
-  };
-  const ready = () => code().length === 6 && (!isNew || form.querySelector('[name=name]').value.trim());
-  const verify = async () => {
-    const c = code();
-    if (c.length !== 6) return err('Enter all 6 digits.');
-    const name = form.querySelector('[name=name]').value;
-    if (isNew && !name.trim()) { form.querySelector('[name=name]').focus(); return err('Tell us your name so Gaju knows what to call you.'); }
-    busyBtn(form, true);
-    const r = await api('/api/auth/otp/verify', { phone, code: c, name });
-    busyBtn(form, false);
-    if (!r.ok) {
-      err(r.data.error);
-      $('#otpBoxes').classList.remove('shake'); void $('#otpBoxes').offsetWidth; $('#otpBoxes').classList.add('shake');
-      return;
-    }
-    hideSms();
-    stepTo('number');
-    form.reset();
-    onAuthed(r.data.user, r.status === 201);
-  };
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!form.querySelector('[data-step=number]').hidden) {
+    const ready = () => code().length === 6 && (!isNew || nameIn.value.trim());
+    const request = async (raw) => {
+      const r = await opts.request(raw);
+      if (!r.ok) { err(r.data.error); return false; }
+      to = opts.sentTo(r.data); isNew = r.data.isNew;
+      form.querySelector('[data-sent-to]').textContent = to;
+      form.querySelector('.new-name').hidden = !isNew;
+      stepTo('code');
+      fillCode('');
+      startTimer(r.data.resendIn || 30);
+      err('');
+      if (r.data.demoCode) opts.onCode?.(r.data.demoCode);
+      return true;
+    };
+    const verify = async () => {
+      const c = code();
+      if (c.length !== 6) return err('Enter all 6 digits.');
+      const name = nameIn.value;
+      if (isNew && !name.trim()) { nameIn.focus(); return err('Tell us your name so Gaju knows what to call you.'); }
       busyBtn(form, true);
-      await request(form.querySelector('[name=phone]').value);
+      const r = await opts.verify(to, c, name);
       busyBtn(form, false);
-    } else verify();
-  });
-  $('#changeNum').onclick = () => { stepTo('number'); err(''); hideSms(); form.querySelector('[name=phone]').focus(); };
-  $('#resendBtn').onclick = () => request(phone);
-  boxes.forEach((b, k) => {
-    b.addEventListener('input', () => {
-      const d = b.value.replace(/\D/g, '');
-      if (d.length > 1) { fillCode(d.slice(0, 6)); } else { b.value = d; if (d && k < 5) boxes[k + 1].focus(); }
-      if (ready()) verify();
+      const bx = form.querySelector('[data-boxes]');
+      if (!r.ok) {
+        err(r.data.error);
+        bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake');
+        return;
+      }
+      opts.done?.();
+      stepTo('number');
+      form.reset();
+      onAuthed(r.data.user, r.status === 201);
+    };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form.querySelector('[data-step=number]').hidden) {
+        busyBtn(form, true);
+        await request(form.querySelector('[data-step=number] input').value);
+        busyBtn(form, false);
+      } else verify();
     });
-    b.addEventListener('keydown', (e) => {
-      if (e.key === 'Backspace' && !b.value && k > 0) boxes[k - 1].focus();
-      if (e.key === 'ArrowLeft' && k > 0) boxes[k - 1].focus();
-      if (e.key === 'ArrowRight' && k < 5) boxes[k + 1].focus();
+    form.querySelector('[data-change]').onclick = () => { stepTo('number'); err(''); opts.done?.(); form.querySelector('[data-step=number] input').focus(); };
+    form.querySelector('[data-resend]').onclick = () => request(to);
+    boxes.forEach((b, k) => {
+      b.addEventListener('input', () => {
+        const d = b.value.replace(/\D/g, '');
+        if (d.length > 1) { fillCode(d.slice(0, 6)); } else { b.value = d; if (d && k < 5) boxes[k + 1].focus(); }
+        if (ready()) verify();
+      });
+      b.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !b.value && k > 0) boxes[k - 1].focus();
+        if (e.key === 'ArrowLeft' && k > 0) boxes[k - 1].focus();
+        if (e.key === 'ArrowRight' && k < 5) boxes[k + 1].focus();
+      });
+      b.addEventListener('paste', (e) => {
+        const d = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+        if (d) { e.preventDefault(); fillCode(d); if (ready()) verify(); }
+      });
     });
-    b.addEventListener('paste', (e) => {
-      const d = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
-      if (d) { e.preventDefault(); fillCode(d); if (ready()) verify(); }
-    });
-  });
+    return { fill: fillCode, ready, verify, nameIn };
+  }
 
   let smsTimer;
   function showSms(c) {
@@ -640,8 +680,8 @@ function setupAuth() {
     $('#smsBody').innerHTML = `<b>${c}</b> is your Virasat login code. It expires in 5 minutes. <small>(Tap to fill)</small>`;
     s.hidden = false;
     s.onclick = () => {
-      fillCode(c); hideSms();
-      if (ready()) verify(); else form.querySelector('[name=name]').focus();
+      phoneFlow.fill(c); hideSms();
+      if (phoneFlow.ready()) phoneFlow.verify(); else phoneFlow.nameIn.focus();
     };
     clearTimeout(smsTimer);
     smsTimer = setTimeout(hideSms, 15000);
@@ -658,7 +698,7 @@ let gisLoaded = null;
 function renderGoogle({ oneTap = false } = {}) {
   const id = state.config.googleClientId;
   // No Google client ID yet: hide the button rather than offer one that only shows an error.
-  $('#authModal .or').hidden = !id;
+  $('#authModal .or').hidden = !id || $('#authModal .tabs').hidden;
   if (!id) { $('#googleFallback').hidden = true; return; }
   gisLoaded ||= new Promise((res, rej) => {
     const s = document.createElement('script');
@@ -737,20 +777,30 @@ async function boot() {
     } });
   if (cfg.ok) state.config = cfg.data;
   if (me.ok && me.data.user) state.user = me.data.user;
+  // points earned on this device before signing in move into the account (each is checked and paid once)
+  if (state.user) syncGuestPoints();
   renderHeader();
   setTimeout(() => say(state.user ? `Namaste, ${firstName(state.user.name)}! Where shall we go?` : "Namaste! I'm Gaju. Where shall we go?", 0), 400);
   setTimeout(checkFading, 2600);
   // arriving on /udaipur (a shared link) walks straight into the city, in the short version
+  // A refresh (or Back/Forward) comes straight back to the page it was on: Explore with the same option open,
+  // or the city's letter at the same place. A shared link to a city still walks there with Gaju.
   const start = cityInPath(), startExplore = exploreInPath();
-  if (startExplore) setTimeout(() => openExplore(startExplore), 300);
+  if (startExplore) openExplore(startExplore);
+  else if (start && returning) showCityNow(start);
   else if (start) setTimeout(() => goToCity(start, { quick: true }), 500);
+  document.documentElement.classList.remove('deep-open');
   addEventListener('popstate', () => {
     const id = cityInPath(), ex = exploreInPath();
-    if (ex) { if (!exploreIsOpen()) openExplore(ex, { fromCity: !$('#city').hidden }); return; }
+    if (ex) {
+      if (!exploreIsOpen()) openExplore(ex, { fromCity: !$('#city').hidden });
+      else exploreShowTab(location.hash.slice(1) || 'map'); // Back from Games/Learn/Food lands on the map
+      return;
+    }
     if (exploreIsOpen()) closeExplore();
     if (!id && !$('#city').hidden) $('#cityBack').click();
     else if (!id && state.busy) cancelWalk(); // Back while Gaju is still walking to a gate
-    else if (id && $('#city').hidden) goToCity(id, { quick: true });
+    else if (id && $('#city').hidden) showCityNow(id, 'end');
   });
 }
 boot();

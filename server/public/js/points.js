@@ -60,6 +60,7 @@ export function pointsChip(extraClass = '') {
 }
 
 async function refreshTotal() {
+  if (syncing) await syncing;
   if (!signedIn()) return setTotal(guest.total());
   if (total != null) return setTotal(total);
   const r = await S.api('/api/progress');
@@ -68,6 +69,7 @@ async function refreshTotal() {
 
 // What has already paid in this city, as a Set of "kind:ref", e.g. "game_marigold:puzzle:2".
 export async function doneSet(city) {
+  if (syncing) await syncing;
   if (!signedIn()) return new Set(guest.read().done.filter((d) => d.startsWith(`${city}|`)).map((d) => d.slice(city.length + 1)));
   if (known.has(city)) return known.get(city);
   const r = await S.api(`/api/progress/activity/${encodeURIComponent(city)}`);
@@ -97,11 +99,16 @@ export async function earn({ city, kind, ref, from = null }) {
 }
 
 // After signing in: send the device's points up. The server checks each one and pays it once.
-export async function syncGuestPoints() {
+let syncing = null;
+export function syncGuestPoints() {
+  syncing = sendGuestPoints().finally(() => { syncing = null; });
+  return syncing;
+}
+async function sendGuestPoints() {
   known.clear();
   total = null;
   const g = guest.read();
-  if (!signedIn()) return;
+  if (!signedIn()) { refreshTotal(); return; }
   let added = 0;
   for (const d of g.done) {
     const [city, rest] = [d.slice(0, d.indexOf('|')), d.slice(d.indexOf('|') + 1)];

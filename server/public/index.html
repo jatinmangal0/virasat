@@ -25,7 +25,9 @@
   <!-- dark or light, before the page is drawn (the choice is saved by night.js) -->
   <script src="js/theme-early.js"></script>
   <!-- the dove that brings every city's scroll: fetch it early so it is ready the moment a city opens -->
-  <link rel="preload" as="image" href="assets/dove.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/dove-body.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/dove-wing-near.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/dove-wing-far.webp" type="image/webp">
 </head>
 <body>
   <!-- ticker -->
@@ -50,7 +52,7 @@
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3.5"/><path d="M8 17h8"/></svg>
       </button>
       <button class="icon-btn dn-btn" id="nightBtn" type="button"></button>
-      <button class="icon-btn" id="soundBtn" aria-label="Turn sound on" aria-pressed="false">
+      <button class="icon-btn" id="soundBtn" aria-label="Turn music on" aria-pressed="false">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg>
       </button>
     </div>
@@ -81,7 +83,7 @@
       <h1 class="sr-only">Virasat: walk into Udaipur and Kolkata</h1>
 
       <div class="callout" id="callout">
-        <p>Two cities are waiting at the end of this street. <strong>Pick one</strong> and Gaju the elephant will walk you there!</p>
+        <p>Two cities wait down this street. <strong>Pick one</strong> and Gaju will walk you there!</p>
         <div class="callout-btns">
           <button class="city-btn u" data-go="udaipur"><span class="btn-stamp" data-stamp="udaipur"></span>Udaipur</button>
           <button class="city-btn k" data-go="kolkata"><span class="btn-stamp" data-stamp="kolkata"></span>Kolkata</button>
@@ -111,7 +113,7 @@
           <button class="link-btn" data-go="kolkata">Walk there →</button>
         </article>
       </div>
-      <footer class="foot">Made for learning · Virasat <span id="year"></span> · <a href="/privacy">Privacy</a></footer>
+      <footer class="foot">Made for learning · Virasat <span id="year"></span> · <a href="/privacy">Privacy</a><br>Music: <a href="https://youtu.be/D6Vy7kLEXAA" target="_blank" rel="noopener">“Sitar for Mental Health” by Eternal Tarang</a> (CC BY)</footer>
     </section>
   </main>
 
@@ -128,7 +130,7 @@
     <div class="scroll" id="scroll">
       <div class="roll roll-top"><i class="knob l"></i><i class="knob r"></i></div>
       <div class="sheet" id="sheet"><article class="letter" id="letter"></article></div>
-      <div class="roll roll-bottom" id="rollBottom"><i class="knob l"></i><i class="knob r"></i></div>
+      <div class="roll roll-bottom" id="rollBottom"><i class="knob l"></i><i class="knob r"></i><svg class="roll-wrap" id="rollWrap" aria-hidden="true"></svg></div>
       <svg class="tie" id="tie" aria-hidden="true"></svg>
       <button class="seal" id="seal" aria-label="Break the seal">
         <span class="seal-half a"></span><span class="seal-half b"></span>
@@ -185,8 +187,7 @@
 
       <div class="tabs" role="tablist">
         <button role="tab" class="tab" data-tab="phone" aria-selected="true">Phone OTP</button>
-        <button role="tab" class="tab" data-tab="login" aria-selected="false">Email log in</button>
-        <button role="tab" class="tab" data-tab="signup" aria-selected="false">Sign up</button>
+        <button role="tab" class="tab" data-tab="login" aria-selected="false">Email</button>
       </div>
 
       <form class="pane" data-pane="phone" id="phoneForm" novalidate>
@@ -198,29 +199,32 @@
           <button class="btn primary wide" type="submit">Send OTP</button>
         </div>
         <div class="step" data-step="code" hidden>
-          <p class="sent-to">We sent a 6-digit code to <strong id="sentTo"></strong> <button type="button" class="link-btn" id="changeNum">Change</button></p>
-          <div class="otp-boxes" id="otpBoxes">
+          <p class="sent-to">We sent a 6-digit code to <strong data-sent-to></strong> <button type="button" class="link-btn" data-change>Change</button></p>
+          <div class="otp-boxes" data-boxes>
             <input inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code"><input inputmode="numeric" maxlength="1" aria-label="Digit 2"><input inputmode="numeric" maxlength="1" aria-label="Digit 3"><input inputmode="numeric" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" aria-label="Digit 6">
           </div>
           <label class="new-name" hidden>Your name <input name="name" autocomplete="name" placeholder="What should Gaju call you?"></label>
           <button class="btn primary wide" type="submit">Verify &amp; continue</button>
-          <p class="resend"><button type="button" class="link-btn" id="resendBtn" disabled>Resend code</button> <span id="resendTimer"></span></p>
+          <p class="resend"><button type="button" class="link-btn" data-resend disabled>Resend code</button> <span data-timer></span></p>
         </div>
       </form>
 
-      <form class="pane" data-pane="login" id="loginForm" hidden novalidate>
-        <label>Email <input name="email" type="email" autocomplete="email" required></label>
-        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-        <button class="btn primary wide" type="submit">Log in</button>
-        <p class="switch">New here? <button type="button" class="link-btn" data-tab-go="signup">Make an account</button></p>
-      </form>
-
-      <form class="pane" data-pane="signup" id="signupForm" hidden novalidate>
-        <label>Your name <input name="name" autocomplete="name" required></label>
-        <label>Email <input name="email" type="email" autocomplete="email" required></label>
-        <label>Password <input name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
-        <button class="btn primary wide" type="submit">Create account</button>
-        <p class="switch">Already have one? <button type="button" class="link-btn" data-tab-go="login">Log in</button></p>
+      <form class="pane" data-pane="login" id="emailForm" hidden novalidate>
+        <div class="step" data-step="number">
+          <label>Email <input name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required></label>
+          <p class="hint">We email you a 6-digit code. No password needed.</p>
+          <button class="btn primary wide" type="submit">Email me a code</button>
+        </div>
+        <div class="step" data-step="code" hidden>
+          <p class="sent-to">We sent a 6-digit code to <strong data-sent-to></strong> <button type="button" class="link-btn" data-change>Change</button></p>
+          <p class="hint">Not there? Look in Spam or Promotions.</p>
+          <div class="otp-boxes" data-boxes>
+            <input inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code"><input inputmode="numeric" maxlength="1" aria-label="Digit 2"><input inputmode="numeric" maxlength="1" aria-label="Digit 3"><input inputmode="numeric" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" aria-label="Digit 6">
+          </div>
+          <label class="new-name" hidden>Your name <input name="name" autocomplete="name" placeholder="What should Gaju call you?"></label>
+          <button class="btn primary wide" type="submit">Verify &amp; continue</button>
+          <p class="resend"><button type="button" class="link-btn" data-resend disabled>Resend code</button> <span data-timer></span></p>
+        </div>
       </form>
 
       <p class="form-error" id="authError" role="alert"></p>
@@ -262,5 +266,6 @@
 
   <script type="module" src="js/app.js"></script>
   <script type="module" src="js/night.js"></script>
+  <script type="module" src="js/day-sky.js"></script>
 </body>
 </html>

@@ -16,6 +16,7 @@ import { timelineEntryHTML, fitEntryOnPhone } from './timeline-entry.js';
 import { fit, smart } from './lib.js';
 import { heroSVG, archPath } from './hero.js';
 import { initQuiz } from './quiz.js';
+import { warmFilm, showFilm, fadeFilm, stopFilm } from './film.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -48,7 +49,11 @@ export function initCity(shared) {
     if ($('#city').classList.contains('locked')) askToOpen();
     else breakSeal(cur.my);
   });
-  $('#city').addEventListener('scroll', () => cur?.story && requestStoryFrame());
+  $('#city').addEventListener('scroll', () => {
+    if (!cur?.story) return;
+    requestStoryFrame();
+    try { sessionStorage.setItem(`virasat.cityY.${cur.id}`, String(Math.round($('#city').scrollTop))); } catch { /* fine */ }
+  }, { passive: true });
   addEventListener('resize', () => {
     if (cur?.opened) layoutAfterOpen();
     if (cur?.story && $('#evInfo')?.childElementCount) fitEntryOnPhone($('#evInfo'), $('#evMedia'), $('#cityBack'));
@@ -103,7 +108,11 @@ function archTo(id, from, to, ms) {
 // ---------------------------------------------------------------- the pigeon
 // A white dove (Jatin's watercolour, assets/dove.webp, 595 × 609, facing left) carries the rolled scroll
 // in its feet. The feet's midpoint is at x 49%, y 77.6% of the picture's width.
-const PIGEON = `<img class="pg" src="assets/dove.webp" width="595" height="609" alt="" decoding="async">`;
+// So it can flap, the picture is cut into three layers of the same size: the far wing (behind), the near
+// wing, and the body on top, which keeps a bit of each wing root so the shoulders never show a gap.
+// The wings turn at the shoulders (set in style.css).
+const DOVE = (part) => `<img class="pg-${part}" src="assets/dove-${part}.webp" width="595" height="609" alt="" decoding="async">`;
+const PIGEON = `<div class="pg">${DOVE('wing-far')}${DOVE('wing-near')}${DOVE('body')}</div>`;
 const FOOT = { x: 0.492, y: 0.776 };
 
 // ---------------------------------------------------------------- get ready while Gaju walks
@@ -113,8 +122,8 @@ const warmed = new Set();
 export function warmCity(id) {
   const c = ctx?.CITIES[id];
   if (!c) return;
-  const dove = $('#pigeon img');
-  if (dove && !warmed.has('dove')) { warmed.add('dove'); dove.decode?.().catch(() => {}); }
+  warmFilm(id); // the city's film (Udaipur) starts, hidden, so the arch opens straight onto it
+  if (!warmed.has('dove')) { warmed.add('dove'); $$('#pigeon img').forEach((im) => im.decode?.().catch(() => {})); }
   for (const src of [c.poster && fit(c.poster, 1600), c.stamp && fit(c.stamp, 480)]) {
     if (!src || warmed.has(src)) continue;
     warmed.add(src);
@@ -125,20 +134,87 @@ export function warmCity(id) {
   }
 }
 
-// Wait (a little) for the dove's picture, so it never flies in as an empty box or pops in half way.
+// Wait (a little) for the dove's pictures, so it never flies in as an empty box or without a wing.
 async function doveReady() {
-  const im = $('#pigeon img');
-  if (!im || (im.complete && im.naturalWidth)) return;
-  await Promise.race([im.decode().catch(() => {}), sleep(2500)]);
+  const ims = $$('#pigeon img').filter((im) => !(im.complete && im.naturalWidth));
+  if (!ims.length) return;
+  await Promise.race([Promise.all(ims.map((im) => im.decode().catch(() => {}))), sleep(2500)]);
 }
 
 // ---------------------------------------------------------------- open a city
 export async function openCity(id, my, from = null) {
+  const { state } = ctx;
+  setUpCity(id, my);
+  showFilm(id); // behind the scroll, before and while the dove comes (film.js)
+  const view = $('#city');
+  // The arch covers the whole screen well before its 2 s are up (the rest of its growth is off-screen), so the
+  // dove sets off at 0.5 s instead of after a blank pause; the arch finishes growing under it.
+  if (!reduced()) { archTo(id, from, 'open', 2000); await wait(500); }
+  if (my !== state.seq) return;
+  view.focus({ preventScroll: true });
+  drawTie();
+
+  try {
+    await deliver(my);
+  } catch { return; }
+  if (my !== state.seq) return;
+  await wait(1000);
+  if (my !== state.seq) return;
+  // The scroll is addressed to someone: it opens once the visitor has signed in (Google, or email).
+  if (state.user) return breakSeal(my);
+  lockScroll();
+}
+
+// Straight to the open letter and its timeline, with no walk, arch, dove or unrolling: for a refresh, the
+// browser's Back/Forward, and the round Back button on Explore. `at` is where to scroll to: a saved scroll
+// position, 'end' (the end of the timeline, where Explore was opened from), or nothing for the top.
+export function openCityNow(id, my, { at = null } = {}) {
+  const { state } = ctx;
+  setUpCity(id, my);
+  stopFilm(); // straight to the letter: no film
+  const view = $('#city');
+  archAnim++;                       // no arch is growing; never let an old one clip this view
+  view.style.clipPath = '';
+  $('#archFrame').innerHTML = '';
+  view.classList.remove('arriving');
+  view.classList.add('show-title');
+  view.focus({ preventScroll: true });
+  if (!state.user) { drawTie(); lockScroll(); return; }
+  // the seal is already broken, the twine already hangs from the roller to the timeline
+  $('#scroll').classList.add('broken', 'roped');   // roped: the cord wound round the bottom roller
+  $('#tie').style.opacity = '0';
+  const layer = $('#ropeLayer');
+  layer.style.display = '';
+  layer.innerHTML = twineSVG(threadWidth(), 'rope');
+  view.classList.add('opened');
+  $('#sheet').style.height = 'auto';
+  view.classList.remove('delivering');
+  cur.opened = true;
+  ctx.markSeen(id);
+  ctx.sequenceDone();
+  buildStory();
+  layoutAfterOpen();
+  watchSections();
+  const top = at === 'end' ? storyEnd() - view.clientHeight : Number(at) || 0;  // 'end': the timeline's last screen
+  view.scrollTop = Math.max(0, top);
+  requestStoryFrame();
+}
+
+function lockScroll() {
+  const view = $('#city');
+  view.classList.add('locked');
+  $('#openHint').textContent = 'Sign in to open your scroll';
+  $('#openHint').hidden = false;
+  askToOpen();
+}
+
+function setUpCity(id, my) {
   const { state, CITIES, esc } = ctx;
   const c = CITIES[id];
   state.city = id;
   const view = $('#city');
   cur = { id, c, my, opened: false };
+  try { sessionStorage.removeItem(`virasat.cityY.${id}`); } catch { /* fine */ }
   view.className = 'city delivering arriving';
   view.style.setProperty('--accent', c.accent);
   renderLetter(c);
@@ -165,25 +241,6 @@ export async function openCity(id, my, from = null) {
   view.scrollTop = 0;
   document.body.classList.add('locked');
   document.querySelector('main').inert = true;
-  // The arch covers the whole screen well before its 2 s are up (the rest of its growth is off-screen), so the
-  // dove sets off at 0.5 s instead of after a blank pause; the arch finishes growing under it.
-  if (!reduced()) { archTo(id, from, 'open', 2000); await wait(500); }
-  if (my !== state.seq) return;
-  view.focus({ preventScroll: true });
-  drawTie();
-
-  try {
-    await deliver(my);
-  } catch { return; }
-  if (my !== state.seq) return;
-  await wait(1000);
-  if (my !== state.seq) return;
-  // The scroll is addressed to someone: it opens once the visitor has signed in (Google, or email).
-  if (state.user) return breakSeal(my);
-  view.classList.add('locked');
-  $('#openHint').textContent = 'Sign in to open your scroll';
-  $('#openHint').hidden = false;
-  askToOpen();
 }
 
 function askToOpen() {
@@ -309,6 +366,7 @@ async function breakSeal(my) {
     // unroll: the bottom roller travels down, the city's picture fills the top half
     const target = $('#letter').offsetHeight;
     view.classList.add('opened');
+    fadeFilm(); // the film fades with the drawn scene as the letter unrolls
     sound.paper();
     const roll = speedUp(sheet.animate([{ height: '0px' }, { height: target + 'px' }], { duration: reduced() ? 1 : 3400, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' }));
     await settle(roll);
@@ -325,10 +383,31 @@ async function breakSeal(my) {
   opening = false;
 }
 
-// Where the falling twine is tied: on the bottom roller, a little in from the left.
+// The loose twine is wound three times round the left end of the bottom roller, just inside the paper's
+// rolled edge, and hangs down from under the last turn. Only the turns on the front of the roll show, as
+// slanting bands; the cord passes behind between them.
+const TURNS = 3;
+function wrapGeom() {
+  const R = $('#rollBottom').offsetHeight;
+  const x0 = R * 0.42, gap = R * 0.26, slant = R * 0.3;
+  return { R, x0, gap, slant, end: [x0 + (TURNS - 1) * gap + slant, R * 0.9] };
+}
+function drawWrap() {
+  const svg = $('#rollWrap'), { R, x0, gap, slant } = wrapGeom();
+  const w = threadWidth();
+  const turns = Array.from({ length: TURNS }, (_, i) => {
+    const x = x0 + i * gap;
+    // a slight curve, as the cord follows the round of the roll
+    return [[x, 0.5], [x + slant * 0.42, R * 0.45], [x + slant, R - 0.5]];
+  });
+  svg.innerHTML = turns.map(() => twineSVG(w)).join('');
+  $$('g.twine', svg).forEach((g, i) => setTwine(g, turns[i], true));
+}
+
+// Where the falling twine leaves the roller: under the last turn round its left end.
 function anchor() {
-  const view = $('#city'), r = $('#rollBottom').getBoundingClientRect();
-  return [r.left + r.width * 0.1, r.top + r.height / 2 + view.scrollTop];
+  const view = $('#city'), r = $('#rollBottom').getBoundingClientRect(), { end } = wrapGeom();
+  return [r.left + end[0], r.top + end[1] + view.scrollTop];
 }
 
 function startRope(L) {
@@ -336,6 +415,8 @@ function startRope(L) {
   layer.style.display = '';
   layer.style.height = view.scrollHeight + 'px'; // the story is not laid out yet; restRope() sizes it properly
   layer.innerHTML = twineSVG(threadWidth(), 'rope');
+  drawWrap();
+  $('#scroll').classList.add('roped');
   const g = $('g.rope', layer);
   const A = anchor();
   if (reduced()) { setTwine(g, [A, [A[0], A[1] + L]]); return; }
@@ -398,6 +479,7 @@ function restRope() {
 function layoutAfterOpen() {
   if (!cur?.story) return;
   measureStory();
+  drawWrap();
   if (!cur.rope) restRope();
   else $('#ropeLayer').style.height = storyEnd() + 'px';
   requestStoryFrame();
@@ -485,7 +567,7 @@ function buildStory() {
       <p>${ev.length ? 'Keep scrolling to follow the thread' : 'Our team is still checking the events for this timeline. Come back soon!'}</p></div>
     <div class="nodes">${ev.map((e, i) => `
       <button class="node" data-i="${i}" aria-label="${esc(e.year)}: ${esc(e.title)}">
-        <span class="medal">${e.images?.[0] ? `<img src="${esc(smart(e.images[0].src, 160))}" alt="" loading="lazy">` : motifSVG(e.motif) || `<b>${esc(e.year)}</b>`}</span>
+        <span class="medal">${e.images?.[0] ? `<img src="${esc(smart(e.images[0].src, 240))}" alt="" loading="lazy">` : motifSVG(e.motif) || `<b>${esc(e.year)}</b>`}</span>
         ${e.images?.[0] || motifSVG(e.motif) ? `<span class="node-year">${esc(e.year)}</span>` : ''}
       </button>`).join('')}</div>
     <div class="ev" id="ev" aria-live="polite"><div class="ev-media" id="evMedia"></div><div class="ev-info" id="evInfo"></div></div>
@@ -515,6 +597,14 @@ function measureStory() {
   const H = innerHeight, W = stage.clientWidth, N = s.ev.length;
   const mob = W < 720;
   s.g = { W, H, N, mob, x0: anchor()[0] - stage.getBoundingClientRect().left, w: threadWidth() };
+  // phones: the photos on the wave grow as big as the gap to their nearest neighbour allows (more events = smaller)
+  let gap = Infinity;
+  for (let i = 0; mob && i < N - 1; i++) { const p = waveAt(nodeU(i, N), s.g), q = waveAt(nodeU(i + 1, N), s.g); gap = Math.min(gap, Math.hypot(p[0] - q[0], p[1] - q[1])); }
+  if (mob && N) { // ...and never so big that the first one reaches up into the heading
+    const head = $('#storyHead').getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
+    gap = Math.min(gap, 2 * (waveAt(nodeU(0, N), s.g)[1] - head - 14) + 16);
+  }
+  stage.style.setProperty('--row-s', Math.round(clamp(gap - 16, 38, 64)) + 'px');
   s.seg = { wave: H * 1.1, left: N ? H * 0.7 : H * 0.2, events: N ? H * 0.75 * N : 0, end: H * 0.9 };
   const total = Object.values(s.seg).reduce((a, b) => a + b, 0) + H * 0.5;
   $('#story').style.height = total + H + 'px';
@@ -596,6 +686,7 @@ function drawStory() {
     n.style.opacity = shown ? nodeOpacity : 0;
     n.classList.toggle('on', b > 0.5 && (d === 0 ? i === Math.round(eEff) : false));
     n.classList.toggle('row', b < 0.5);
+    n.classList.toggle('lab-l', nx > g.W / 2); // phones put the year beside the photo, towards the middle
     n.tabIndex = shown && nodeOpacity > 0.5 ? 0 : -1;
   });
 
@@ -654,7 +745,22 @@ function rideThread({ shape, pts, a, b, d, visible, uAct, uLast, stTop, knot, re
   };
   pick(rest, -scroll);
   pick(pts, stTop);
-  placeRider(p, near, scroll);
+  // ...but never over an event photo: on the timeline the thread runs behind the circles, so leave those bits out
+  // (shown and size worked out as drawStory() is about to set them; the one in focus is scaled up 1.3 times)
+  const holes = $$('.node', $('#storyStage')).map((n) => {
+    const u = nodeU(Number(n.dataset.i), g.N), q = shape(u, Math.round(u * (M - 1)));
+    return (b > 0 || visible >= u) && [q[0], q[1] + stTop, (n.offsetWidth / 2) * (b > 0.5 ? 1.3 : 1) + 9]; // + the gold rings
+  }).filter(Boolean);
+  const outside = (list) => {
+    const runs = [];
+    let run = [];
+    for (const q of list) {
+      if (holes.some(([x, y, r]) => Math.hypot(q[0] - x, q[1] - y) < r)) { if (run.length > 1) runs.push(run); run = []; } else run.push(q);
+    }
+    if (run.length > 1) runs.push(run);
+    return runs;
+  };
+  placeRider(p, holes.length ? near.flatMap(outside) : near, scroll);
 }
 
 const riderSize = () => (innerWidth < 720 ? 54 : 104);
@@ -732,6 +838,7 @@ function jumpTo(i) {
 // ---------------------------------------------------------------- leave
 export async function closeCity() {
   placeRider(null);
+  stopFilm();
   const { state } = ctx;
   state.seq++;
   state.afterAuth = null;
@@ -762,3 +869,7 @@ export async function closeCity() {
 }
 
 export const cityIsOpen = () => !$('#city').hidden;
+// Where the visitor last was on a city's letter and timeline in this tab (for a refresh), or null.
+export function savedCityY(id) {
+  try { const v = sessionStorage.getItem(`virasat.cityY.${id}`); return v === null ? null : Number(v); } catch { return null; }
+}

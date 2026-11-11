@@ -27,6 +27,6 @@ export const clearSessionCookie = `${COOKIE}=; Path=/; Max-Age=0`;
 // What the browser is allowed to know about a user.
 export const publicUser = (u) => ({
   id: u.id, name: u.name, email: u.email, phone: u.phone, avatar: u.avatar, role: u.role,
-  via: [u.password_hash && 'email', u.phone && 'phone', u.google_sub && 'google'].filter(Boolean),
+  via: [(u.email_verified && !u.google_sub || u.password_hash) && 'email', u.phone && 'phone', u.google_sub && 'google'].filter(Boolean),
   createdAt: u.created_at,
 });
