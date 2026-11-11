@@ -16,6 +16,7 @@ import { timelineEntryHTML, fitEntryOnPhone } from './timeline-entry.js';
 import { fit, smart } from './lib.js';
 import { heroSVG, archPath } from './hero.js';
 import { initQuiz } from './quiz.js';
+import { warmFilm, showFilm, fadeFilm, stopFilm } from './film.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -121,6 +122,7 @@ const warmed = new Set();
 export function warmCity(id) {
   const c = ctx?.CITIES[id];
   if (!c) return;
+  warmFilm(id); // the city's film (Udaipur) starts, hidden, so the arch opens straight onto it
   if (!warmed.has('dove')) { warmed.add('dove'); $$('#pigeon img').forEach((im) => im.decode?.().catch(() => {})); }
   for (const src of [c.poster && fit(c.poster, 1600), c.stamp && fit(c.stamp, 480)]) {
     if (!src || warmed.has(src)) continue;
@@ -143,6 +145,7 @@ async function doveReady() {
 export async function openCity(id, my, from = null) {
   const { state } = ctx;
   setUpCity(id, my);
+  showFilm(id); // behind the scroll, before and while the dove comes (film.js)
   const view = $('#city');
   // The arch covers the whole screen well before its 2 s are up (the rest of its growth is off-screen), so the
   // dove sets off at 0.5 s instead of after a blank pause; the arch finishes growing under it.
@@ -168,6 +171,7 @@ export async function openCity(id, my, from = null) {
 export function openCityNow(id, my, { at = null } = {}) {
   const { state } = ctx;
   setUpCity(id, my);
+  stopFilm(); // straight to the letter: no film
   const view = $('#city');
   archAnim++;                       // no arch is growing; never let an old one clip this view
   view.style.clipPath = '';
@@ -362,6 +366,7 @@ async function breakSeal(my) {
     // unroll: the bottom roller travels down, the city's picture fills the top half
     const target = $('#letter').offsetHeight;
     view.classList.add('opened');
+    fadeFilm(); // the film fades with the drawn scene as the letter unrolls
     sound.paper();
     const roll = speedUp(sheet.animate([{ height: '0px' }, { height: target + 'px' }], { duration: reduced() ? 1 : 3400, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' }));
     await settle(roll);
@@ -833,6 +838,7 @@ function jumpTo(i) {
 // ---------------------------------------------------------------- leave
 export async function closeCity() {
   placeRider(null);
+  stopFilm();
   const { state } = ctx;
   state.seq++;
   state.afterAuth = null;
