@@ -12,7 +12,7 @@ import { $, $$, fit, reduced } from './lib.js';
 import { motifSVG } from './motifs.js';
 import { renderCards } from './explore-cards.js';
 import { earn as earnPoints, pointsChip } from './points.js';
-import { cardsOf, toldPlaces, shuffle, store, yearNum } from './explore-data.js';
+import { cardsOf, toldPlaces, shuffle, store, yearNum, distractors } from './explore-data.js';
 import { puppetsFor, KP, HANDS, KP_DEFS, kathputliSVG } from './kathputli.js';
 
 let S;   // { ctx, run, panel, showTab, showPlaceOnMap } from explore.js
@@ -45,7 +45,9 @@ function learnData(run) {
   // a place stop needs words the team wrote; a note to an editor ("verify", "to research") is never shown
   const places = toldPlaces(run).filter((p) => !/verify|to research|unknown/i.test(p.description));
   // Quick check: a fact or event whose text still says something once its own name is hidden
-  const check = cards.map((c) => ({ ...c, hidden: hideName(c.text, c.title) })).filter((c) => c.hidden && c.hidden.length >= 40);
+  // and that has two other names of the same kind to stand beside (a person among people, 12 Nov, Jatin)
+  const check = cards.map((c) => ({ ...c, hidden: hideName(c.text, c.title) }))
+    .filter((c) => c.hidden && c.hidden.length >= 40 && distractors(c, cards, 2, (x) => x.title).length >= 2);
   return { cards, events, places, check };
 }
 
@@ -222,13 +224,9 @@ function playCheck(area, alive) {
     r.done = 0;
     ask(r);
   };
-  // the other two names come from the same deck when it has enough, so the choice is a fair one
-  const choicesFor = (q) => {
-    const same = shuffle(S.run.learnData.cards.filter((c) => c.deck === q.deck && c.title !== q.title));
-    const any = shuffle(S.run.learnData.cards.filter((c) => c.title !== q.title));
-    const names = [...new Set([...same, ...any].map((c) => c.title))].slice(0, 2);
-    return shuffle([q.title, ...names]);
-  };
+  // the other two names are always the same kind of thing (a person among people, a dish among dishes), never
+  // the same thing under another name (explore-data.js distractors)
+  const choicesFor = (q) => shuffle([q.title, ...distractors(q, S.run.learnData.cards, 2, (c) => c.title).map((c) => c.title)]);
   const ask = (r) => {
     if (!alive()) return;
     const q = r.queue[0];
