@@ -85,8 +85,9 @@ export default function classes(r, { db, secureCookies }) {
       db.query('SELECT user_id, city, count FROM visits WHERE user_id = ANY($1::int[])', [ids]),
       db.query('SELECT user_id, city, MAX(score) AS best, MAX(total) AS total FROM quiz_results WHERE user_id = ANY($1::int[]) GROUP BY user_id, city', [ids]),
       db.query('SELECT user_id, city, box FROM stamps WHERE user_id = ANY($1::int[])', [ids]),
-      db.query(`SELECT c.user_id, s.city_id AS city, COUNT(*)::int AS n FROM covered_sections c JOIN sections s ON s.id = c.section_id
-        WHERE c.user_id = ANY($1::int[]) GROUP BY c.user_id, s.city_id`, [ids]),
+      // timeline events read on the letter (one points row each, see progress.js)
+      db.query(`SELECT user_id, split_part(ref, ':', 1) AS city, COUNT(*)::int AS n FROM points_ledger
+        WHERE user_id = ANY($1::int[]) AND reason = 'timeline_event' GROUP BY 1, 2`, [ids]),
       db.query("SELECT id, city, to_char(due_on, 'YYYY-MM-DD') AS due_on FROM assignments WHERE class_id = $1 ORDER BY due_on NULLS LAST", [c.id]),
     ]);
     const pick = (rows, uid, city) => rows.rows.find((x) => x.user_id === uid && x.city === city);

@@ -57,19 +57,29 @@ async function finishQuiz() {
   const share = q.right / q.pool.length;
   const seals = share === 1 ? 3 : share >= 0.8 ? 2 : share >= 0.6 ? 1 : 0;
   const mark = SEAL_MARK[cur().id] || 'V';
-  const words = ['The wax did not set this time. Read the cards again and try once more.',
+  const words = ['The wax did not set this time. Follow the thread again and try once more.',
     'One seal pressed. A good start.', 'Two seals pressed. Nearly perfect.', 'All three seals pressed. A perfect letter!'][seals];
   $('#sealq').innerHTML = `<div class="seal-result">
       <div class="wax-row">${[0, 1, 2].map((k) => `<div class="wax ${k < seals ? 'press' : 'off'}" style="--d:${k * 0.25}s">${mark}</div>`).join('')}</div>
       <h4>${q.right} of ${q.pool.length} right</h4><p>${esc(words)}</p>
-      <button class="btn" id="qAgain">Try again</button></div>`;
+      <p class="seal-stamp" id="qStamp" hidden></p>
+      <div class="seal-btns"><button class="btn" id="qAgain">Try again</button></div></div>`;
   if (seals) sound.thunk();
   $('#qAgain').addEventListener('click', () => startQuiz(cur().c));
   layoutAfterOpen();
   const real = q.picks.filter((p) => !p.draft);
   if (state.user && real.length) {
     const r = await api('/api/progress/quiz', { city: run.id, answers: real.map(({ id, choice }) => ({ id, choice })) });
-    if (cur() === run) showEarned(r);
+    if (cur() !== run) return;
+    showEarned(r);
+    // a new stamp: say so, and offer the passport where it now sits
+    if (r.ok && r.data.stamp) {
+      const note = $('#qStamp');
+      note.textContent = `The ${run.c.name} stamp is now in your passport.`;
+      note.hidden = false;
+      $('#qAgain').insertAdjacentHTML('beforebegin', '<button class="btn primary" id="qPassport">See my passport</button>');
+      $('#qPassport').addEventListener('click', () => { $('#sealModal').hidden = true; $('#journeyBtn').click(); });
+    }
   } else if (!state.user) {
     $('#cpTitle').textContent = 'Sign your passport';
     $('#cpText').textContent = `${seals ? 'Your seal is pressed.' : 'Your letter is read.'} Sign your passport and Virasat keeps your ${esc(cur().c.name)} stamp and score, on any device.`;

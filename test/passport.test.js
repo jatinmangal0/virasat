@@ -83,3 +83,16 @@ test('passing moves the stamp up a box, re-inks it and pays 15 once; failing sen
   const [s] = (await me('/api/passport')).body.stamps;
   assert.deepEqual([s.box, s.due, s.ink], [4, false, 1]);
 });
+
+test('reading a timeline event counts once towards "events read" and pays 2 points; other refs earn nothing', async () => {
+  await t.db.query("UPDATE timeline_events SET status = 'verified' WHERE city_id = 'kolkata'");
+  const ev = (await t.db.query("SELECT id FROM timeline_events WHERE city_id = 'kolkata' ORDER BY id LIMIT 2")).rows;
+  assert.ok(ev.length >= 2, 'the seed has Kolkata events');
+  const read = (ref) => me('/api/progress/activity', { city: 'kolkata', kind: 'timeline_event', ref });
+  assert.equal((await read(`e${ev[0].id}`)).body.earned, 2);
+  assert.equal((await read(`e${ev[0].id}`)).body.earned, 0, 'pays once');
+  await read(`e${ev[1].id}`);
+  assert.equal((await read('f1')).status, 400, 'only events count');
+  assert.equal((await me('/api/progress/activity', { city: 'udaipur', kind: 'timeline_event', ref: `e${ev[0].id}` })).status, 400, 'event of another city');
+  assert.deepEqual((await me('/api/progress')).body.eventsRead, [{ city: 'kolkata', n: 2 }]);
+});
