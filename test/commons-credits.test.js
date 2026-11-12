@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 // Photo credits for places whose photo is a Commons file: filled from the Commons API at build time.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,14 +37,14 @@ test('credits come from Commons in the site\'s usual form', async () => {
   assert.ok(!asked.some((u) => u.includes('example.com')), 'only Commons files are asked about');
 });
 
-test('the three Udaipur dishes get Commons photos, and their credits are filled in', async () => {
+test('the three Udaipur dishes show the team\'s own photos, which are not sent to Commons for a credit', async () => {
   await fillCredits(t.db, fakeFetch, () => {});
   const rows = (await t.db.query(`SELECT f.title, f.image FROM facts f JOIN sections s ON s.id = f.section_id
     WHERE s.city_id = 'udaipur' AND f.title IN ('Dal Baati Churma', 'Gatte ki Sabzi', 'Ker Sangri')`)).rows;
   assert.equal(rows.length, 3);
   for (const r of rows) {
-    assert.match(r.image.src, /Special:FilePath\//, `${r.title} has a Commons photo`);
-    assert.match(r.image.page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
-    assert.equal(r.image.credit, 'Asha Roy, CC BY-SA 4.0, via Wikimedia Commons');
+    assert.match(r.image.src, /^assets\/food\/udaipur\/dishes\/[a-z-]+\.webp$/, `${r.title} has the team's photo`);
+    assert.ok(existsSync(new URL('../server/public/' + r.image.src, import.meta.url)), `${r.title}: the file is in the site`);
+    assert.equal(r.image.credit, '');
   }
 });
