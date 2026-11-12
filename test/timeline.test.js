@@ -77,7 +77,8 @@ test('demo mode lists places that went back to draft, and only those', async () 
   // 20261030120000_content_fixes.sql sends places with no source, or with research notes in their
   // text, back to "needs check". They show in demo mode as drafts; the rest stay on the real map.
   const { body } = await asha('/api/demo');
-  assert.ok(body.places.udaipur.length > 0 && body.places.udaipur.every((p) => p.draft === true && !p.source_url));
+  // (since 20261112150000 the seeded Udaipur places carry a source, but they stay drafts until someone checks them)
+  assert.ok(body.places.udaipur.length > 0 && body.places.udaipur.every((p) => p.draft === true));
   const live = (await t.client()('/api/cities/udaipur/places')).body.places;
   assert.ok(live.every((p) => p.source_url), 'every live place has a source');
 });
