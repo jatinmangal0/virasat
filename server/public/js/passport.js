@@ -26,7 +26,7 @@ export async function openJourney() {
   }
   const visits = Object.fromEntries((r.data.visits || []).map((v) => [v.city, v]));
   const quizzes = Object.fromEntries((r.data.quizzes || []).map((q) => [q.city, q]));
-  const read = (cityId) => (r.data.covered || []).filter((x) => x.city === cityId).length;
+  const read = (cityId) => (r.data.eventsRead || []).find((x) => x.city === cityId)?.n || 0;
   const stamps = Object.fromEntries((pass.ok ? pass.data.stamps : []).map((s) => [s.city, s]));
   const u = state.user;
   const joined = new Date((u.createdAt || '').replace(' ', 'T') + 'Z');
@@ -47,7 +47,7 @@ export async function openJourney() {
         <b>${esc(c.name)}</b>
         <small class="ink-line">${inkLine(s)}</small>
         ${s?.due ? `<button class="btn primary reink" data-reink="${c.id}">Re-ink it</button>` : ''}
-        <small>${v ? `Opened ${v.count} time${v.count > 1 ? 's' : ''}` : 'Not visited yet'}<br>Read ${read(c.id)} of ${c.sections.length} parts<br>${q ? `Best seal: ${q.best} of ${q.total} right` : 'Letter not sealed yet'}</small>
+        <small>${v ? `Opened ${v.count} time${v.count > 1 ? 's' : ''}` : 'Not visited yet'}${c.timeline?.length ? `<br>Read ${Math.min(read(c.id), c.timeline.length)} of ${c.timeline.length} timeline events` : ''}<br>${q ? `Best seal: ${q.best} of ${q.total} right` : 'Letter not sealed yet'}</small>
       </div>`;
     }).join('')}</div>
     <div class="pp-classes" id="ppClasses"></div>
@@ -73,7 +73,7 @@ export async function openJourney() {
 
 const BOX_WORDS = { 1: 'Fresh ink', 2: 'Remembered once', 3: 'Remembered twice' };
 function inkLine(s) {
-  if (!s) return 'Seal the letter to earn this stamp';
+  if (!s) return 'Seal the letter at the end of the timeline to earn this stamp';
   if (s.box >= 4) return 'Kept for good';
   if (s.due) return s.ink > 0.6 ? 'Starting to fade' : 'Fading';
   const days = Math.max(1, Math.ceil((new Date(s.dueAt) - Date.now()) / 86400000));

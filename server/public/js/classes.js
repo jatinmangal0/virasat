@@ -75,7 +75,7 @@ async function showResults(code) {
       <tbody>${d.students.map((s) => `<tr><td>${esc(s.name)}</td>${d.cities.map((c) => `<td>${cell(s.cities[c.id])}</td>`).join('')}</tr>`).join('')
         || `<tr><td colspan="${d.cities.length + 1}">No students yet. Share the code with your class.</td></tr>`}</tbody>
     </table></div>
-    <p class="cl-key">Score = best Seal the letter round · "read" = parts of the letter read · the dot is their passport stamp (darker = remembered longer).</p>
+    <p class="cl-key">Score = best Seal the letter round (at the end of the city's timeline) · "read" = timeline events read · the dot is their passport stamp (darker = remembered longer).</p>
     <div class="pp-actions"><button class="btn" id="clBack">Back to my passport</button></div>`;
   $('#clBack').onclick = ctx.openJourney;
   $('#clHw').addEventListener('submit', async (e) => {

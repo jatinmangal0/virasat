@@ -15,7 +15,7 @@ import { stampHTML } from './stamps.js';
 import { timelineEntryHTML, fitEntryOnPhone } from './timeline-entry.js';
 import { fit, smart } from './lib.js';
 import { heroSVG, archPath } from './hero.js';
-import { initQuiz } from './quiz.js';
+import { initQuiz, startQuiz } from './quiz.js';
 import { warmFilm, showFilm, fadeFilm, stopFilm } from './film.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -575,6 +575,10 @@ function buildStory() {
       <small>That was ${esc(c.name)} through the years</small>
       <h3>There's more to explore in ${esc(c.name)}</h3>
       <p>The map of its heritage places is on ${esc(c.name)}'s Explore page. Flashcards and games are coming there soon.</p>
+      ${c.quiz?.length ? `<div class="end-seal">
+        <button class="btn big seal-btn" data-end="seal"><span class="wax mini" aria-hidden="true">${SEAL_MARK[cur.id] || 'V'}</span>Seal the letter</button>
+        <span>Answer ${Math.min(5, c.quiz.length)} questions to earn the ${esc(c.name)} stamp for your passport.</span>
+      </div>` : ''}
       <div class="end-btns">
         <button class="btn primary big" data-end="explore">Explore ${esc(c.name)} →</button>
         ${otherId ? `<button class="btn" data-end="${otherId}">Visit ${esc(CITIES[otherId].name)} next</button>` : ''}
@@ -586,6 +590,7 @@ function buildStory() {
   $$('[data-end]', stage).forEach((b) => b.addEventListener('click', async () => {
     const to = b.dataset.end;
     if (to === 'explore') return ctx.goExplore(cur.id);
+    if (to === 'seal') { ctx.openModal($('#sealModal')); return startQuiz(cur.c); }
     await closeCity();
     if (to !== 'back') { await sleep(300); ctx.goToCity(to, { quick: true }); } // the street was walked once already: the short version
   }));
@@ -785,6 +790,16 @@ function placeRider(p, near = [], scroll = 0) {
   near.forEach((list, i) => setTwine(cord.children[i], list));
 }
 
+// An event counts as read once it has stayed in focus for a couple of seconds (the passport's "events read").
+function markEventRead(e, i) {
+  const { state, api, showEarned } = ctx, run = cur;
+  clearTimeout(run.story.readTimer);
+  if (!state.user || e.draft || !e.id) return;
+  run.story.readTimer = setTimeout(() => {
+    if (cur === run && run.story?.active === i) api('/api/progress/activity', { city: run.id, kind: 'timeline_event', ref: `e${e.id}` }).then(showEarned);
+  }, 2000);
+}
+
 function showEvent(i) {
   const s = cur.story;
   if (s.active === i) return;
@@ -794,6 +809,7 @@ function showEvent(i) {
   const info = $('#evInfo'), media = $('#evMedia');
   const from = s.ev[s.shown ?? i]?.year;
   s.shown = i;
+  markEventRead(e, i);
   // every entry, in every city, uses the one shared layout (timeline-entry.js)
   info.innerHTML = timelineEntryHTML(e, i, s.ev.length, esc);
   const imgs = (e.images || []).slice(0, 4);

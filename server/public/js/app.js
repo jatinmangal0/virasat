@@ -765,7 +765,7 @@ async function boot() {
   addPins();
   setupChrome();
   setupAuth();
-  initCity({ state, CITIES, api, sound, esc, firstName, openAuth, showEarned, goToCity, goExplore, resetStreet, markSeen, sequenceDone });
+  initCity({ state, CITIES, api, sound, esc, firstName, openAuth, openModal, closeModal, showEarned, goToCity, goExplore, resetStreet, markSeen, sequenceDone });
   initPoints({ state, api, toast });
   initExplore({ state, CITIES, api, esc, sound, onClose: leaveExplore });
   $('#skipBtn').onclick = speedUp;

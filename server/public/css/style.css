@@ -2410,3 +2410,20 @@ body:not(.is-night) .explore .ex-panel { background: #f7eedb; box-shadow: none; 
 }
 /* Food draws its own scene edge to edge (it starts at the screen's corner, like the puppet stage) */
 .explore .ex-panel.ex-food-wrap { padding: 0; overflow: hidden; }
+
+/* ---------- Seal the letter, offered at the end of the timeline ---------- */
+.end-seal { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 16px; }
+.end-seal span { font-size: 15px; line-height: 1.4; color: #f6ead2cc; max-width: 32ch; }
+.end-btns .btn.seal-btn, .end-seal .seal-btn { display: inline-flex; align-items: center; gap: 10px; color: #f6ead2; background: #3a2816; border-color: #d8a93b; font-size: 18px; padding: 10px 22px 10px 12px; }
+.seal-btn .wax.mini { width: 34px; font-size: 15px; box-shadow: 0 2px 3px #0006, inset 0 0 0 3px #8e191699; }
+.seal-card { padding: 0; width: min(620px, 100%); background: #3a2816; }
+.seal-card .sealq { margin: 0; }
+.seal-card .modal-x { color: #f6ead2; z-index: 1; }
+.seal-card .sealq-head { padding-right: 34px; }
+.seal-stamp { font-weight: 700; color: #e9c46a !important; }
+.seal-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+@media (max-width: 720px) {
+  .end-seal { margin-bottom: 12px; }
+  .end-seal .seal-btn { width: 100%; justify-content: center; }
+  .end-seal span { font-size: 14px; }
+}

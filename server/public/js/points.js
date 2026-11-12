@@ -7,11 +7,11 @@
 import { reduced } from './lib.js';
 
 // The rules, as the "How points work" box shows them. Same values as server/api/progress.js.
-export const POINTS = { game_marigold: 10, learn_card: 2, learn_check: 5, learn_story: 20, learn_place: 3 };
+export const POINTS = { game_marigold: 10, learn_card: 2, learn_check: 5, learn_story: 20, learn_place: 3, timeline_event: 2 };
 export const POINT_RULES = [
   ['🏙️', 'Open a city for the first time', 10],
-  ['📜', 'Read a part of a city\'s letter', 5],
-  ['✅', 'Each right answer in the letter\'s quiz (your best round counts)', 10],
+  ['📜', 'Read an event on a city\'s timeline', 2],
+  ['✅', 'Each right answer in Seal the letter, at the end of the timeline (your best round counts)', 10],
   ['✿', 'Each marigold you win in a game (up to 3 per game)', 10],
   ['🃏', 'Each flashcard you learn', 2],
   ['💡', 'Each right answer in a Learn check', 5],

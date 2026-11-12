@@ -14,6 +14,7 @@
 //   a right answer in a learning check       5 points   same refs as flashcards
 //   walking the whole story in order        20 points   ref '<city>:story'
 //   visiting a place on the places walk      3 points   ref '<city>:p7'
+//   reading a timeline event on the letter   2 points   ref '<city>:e4' (the passport's "events read")
 // The server checks the thing is real (a game we have, a checked fact, event or place of that city), so
 // made-up refs earn nothing. Each still pays once, so playing again only pays for a marigold not won before.
 import { json, err } from './router.js';
@@ -22,7 +23,7 @@ import { pressStamp } from './passport.js';
 export const POINTS = { cityVisit: 10, sectionRead: 5, quizAnswer: 10 };
 
 // Everything else that earns points. Learn activities are used by the Learn section on the Explore page.
-export const ACTIVITY_POINTS = { game_marigold: 10, learn_card: 2, learn_check: 5, learn_story: 20, learn_place: 3 };
+export const ACTIVITY_POINTS = { game_marigold: 10, learn_card: 2, learn_check: 5, learn_story: 20, learn_place: 3, timeline_event: 2 };
 export const GAME_IDS = ['picture', 'memory', 'sort', 'puzzle'];
 
 export default function progress(r, { db }) {
@@ -104,6 +105,7 @@ export default function progress(r, { db }) {
       p: "SELECT 1 FROM heritage_places WHERE id = $1 AND city_id = $2 AND NOT hidden",
     }[m[1]];
     if (kind === 'learn_place' ? m[1] !== 'p' : m[1] === 'p') return null;
+    if (kind === 'timeline_event' && m[1] !== 'e') return null;
     return (await db.query(sql, [id, city])).rowCount ? `${city}:${ref}` : null;
   }
 
@@ -127,16 +129,18 @@ export default function progress(r, { db }) {
   });
 
   r.get('/api/progress', { role: 'learner' }, async ({ user }) => {
-    const [visits, quizzes, covered, history] = await Promise.all([
+    const [visits, quizzes, covered, history, events] = await Promise.all([
       db.query('SELECT city, first_at, last_at, count FROM visits WHERE user_id = $1', [user.id]),
       db.query(`SELECT city, MAX(score) AS best, (array_agg(total ORDER BY score DESC))[1] AS total, COUNT(*)::int AS attempts
                 FROM quiz_results WHERE user_id = $1 GROUP BY city`, [user.id]),
       db.query(`SELECT s.city_id AS city, s.slug AS section FROM covered_sections c
                 JOIN sections s ON s.id = c.section_id WHERE c.user_id = $1`, [user.id]),
       db.query('SELECT points, reason, ref, at FROM points_ledger WHERE user_id = $1 ORDER BY at DESC, id DESC LIMIT 20', [user.id]),
+      db.query(`SELECT split_part(ref, ':', 1) AS city, COUNT(*)::int AS n FROM points_ledger
+                WHERE user_id = $1 AND reason = 'timeline_event' GROUP BY 1`, [user.id]),
     ]);
     return json(200, {
-      visits: visits.rows, quizzes: quizzes.rows, covered: covered.rows,
+      visits: visits.rows, quizzes: quizzes.rows, covered: covered.rows, eventsRead: events.rows,
       points: await totalPoints(user.id), history: history.rows,
     });
   });

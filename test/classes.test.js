@@ -44,11 +44,14 @@ test('the teacher sets homework and sees each student\'s progress; nobody else c
   const qs = (await t.db.query("SELECT id, answer_index FROM quiz_questions WHERE city_id = 'udaipur' AND status = 'verified' ORDER BY id")).rows;
   for (const q of qs) await t.kid('/api/quiz/check', { id: q.id, choice: q.answer_index });
   await t.kid('/api/progress/quiz', { city: 'udaipur', answers: qs.map((q) => ({ id: q.id, choice: q.answer_index })) });
+  const ev = (await t.db.query("SELECT id FROM timeline_events WHERE city_id = 'udaipur' AND status = 'verified' ORDER BY id LIMIT 1")).rows[0];
+  if (ev) await t.kid('/api/progress/activity', { city: 'udaipur', kind: 'timeline_event', ref: `e${ev.id}` });
   const r = await teacher(`/api/classes/${code}/results`);
   assert.equal(r.status, 200);
   const ananya = r.body.students.find((s) => s.name === 'Ananya');
   assert.equal(ananya.cities.udaipur.opened, 1);
   assert.equal(ananya.cities.udaipur.best.score, qs.length);
   assert.equal(ananya.cities.udaipur.stamp, 1, 'sealing the letter pressed the stamp');
+  if (ev) assert.equal(ananya.cities.udaipur.read, 1, 'timeline events read');
   assert.equal((await t.kid(`/api/classes/${code}/results`)).status, 403);
 });
