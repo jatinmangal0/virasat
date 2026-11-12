@@ -1851,7 +1851,8 @@ body.is-night .fd-blur { filter: blur(22px) saturate(.8) brightness(.45); }
 /* a painting filling the screen: as wide as covering the screen needs, but never cut to less than --span of its
    width (so Gaju and the grandma both stay on a phone); the point --fx/--fy stays in view. What's left over
    shows the blurred copy behind. */
-.fd-frame { position: absolute; inset: 0; overflow: hidden; container-type: size; }
+/* its own layer, so the painting's moving pieces (z-index 10+) never cover the buttons and bubbles above it */
+.fd-frame { position: absolute; inset: 0; z-index: 0; isolation: isolate; overflow: hidden; container-type: size; }
 .fd-pic { --s: var(--span); --W: min(max(100cqw, 100cqh * var(--ar)), 100cqw / var(--s)); --H: calc(var(--W) / var(--ar)); position: absolute; width: var(--W); height: var(--H);
   left: clamp(100cqw - var(--W), 50cqw - var(--W) * var(--fx), 0px); top: clamp(min(0px, 100cqh - var(--H)), 50cqh - var(--H) * var(--fy), max(0px, 100cqh - var(--H))); }
 @media (max-width: 720px) and (orientation: portrait) { .fd-pic { --s: var(--span-phone, var(--span)); } }
@@ -1864,7 +1865,7 @@ body.is-night .fd-pic .pp-part { filter: brightness(.64) saturate(.85); }
 .fd-home.out .pp-fig-nani { scale: 1; translate: 0 0; filter: none; }
 .fd-home.out .fd-welcome { animation: fdWelcome 2.4s ease-in-out infinite; }
 .fd-home.out .fd-welcome-2 { animation: fdWelcome2 2.4s ease-in-out infinite; }
-@keyframes fdWelcome { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(7deg); } }
+@keyframes fdWelcome { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(5deg); } }
 @keyframes fdWelcome2 { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-5deg); } }
 /* "Go inside": she beckons, Gaju steps towards the door (legs stepping, body bobbing), she turns back in, and the
    view moves in through the doorway into warm light. They stay close to where they are painted: the street
@@ -1875,7 +1876,7 @@ body.is-night .fd-pic .pp-part { filter: brightness(.64) saturate(.85); }
 .fd-home.go .fd-leg { animation: fdLeg .45s ease-in-out infinite alternate; }
 .fd-home.go .fd-leg-2 { animation-delay: -.45s; }
 @keyframes fdBob { to { transform: translateY(-.6%); } }
-@keyframes fdLeg { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes fdLeg { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 .fd-home.go .pp-fig-nani { scale: .97; translate: .6% 0; filter: brightness(.7); transition: scale 1.6s ease .9s, translate 1.6s ease .9s, filter 1.6s ease .9s; }
 .fd-home .fd-pic { transform-origin: var(--door); transition: transform .6s ease; }
 .fd-home.go .fd-pic { transform: scale(2.6); transition: transform 2.7s cubic-bezier(.45,0,.75,.6) .2s; }
@@ -1888,7 +1889,14 @@ body.is-night .fd-pic .pp-part { filter: brightness(.64) saturate(.85); }
 @keyframes fdStir { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-2.5deg); } }
 .fd-peck { animation: fdPeck 3.2s ease-in-out infinite; }
 @keyframes fdPeck { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(14deg); } 86% { transform: rotate(0); } 92% { transform: rotate(10deg); } }
-.fd-say-rasoi { right: clamp(16px, 4vw, 48px); bottom: clamp(16px, 5vh, 44px); }
+.fd-say-rasoi { right: clamp(16px, 4vw, 48px); bottom: calc(clamp(16px, 5vh, 44px) + 70px); }
+/* the way on from the kitchen, always on screen (12 Nov, Jatin: "add a button in the kitchen which takes people to thali") */
+.fd-cta { position: absolute; z-index: 5; left: 50%; bottom: clamp(18px, 5vh, 44px); transform: translateX(-50%); border: 2px solid #1d1714; background: #b5281c; color: #fffaf0;
+  font: 800 18px/1 var(--font); padding: 15px 26px; border-radius: 99px; min-height: 52px; cursor: pointer; white-space: nowrap; box-shadow: 4px 4px 0 #1d1714;
+  animation: fdCta 2.2s ease-in-out infinite; }
+.fd-cta:hover { background: #8f1d13; }
+.fd-cta:focus-visible { outline: 3px solid #fffaf0; outline-offset: 3px; }
+@keyframes fdCta { 0%, 100% { box-shadow: 4px 4px 0 #1d1714, 0 0 0 0 #ffd27a00; } 50% { box-shadow: 4px 4px 0 #1d1714, 0 0 0 10px #ffd27a66; } }
 
 /* 3. the thali */
 .fd-thali { background: var(--mat); background-image: repeating-linear-gradient(0deg, var(--mat-line) 0 3px, transparent 3px 26px); container-type: size; }
