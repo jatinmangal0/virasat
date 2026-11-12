@@ -6,7 +6,7 @@
 // goal shown before and during play, and each marigold won for the first time is 10 points (points.js, paid
 // by the server once). A game only gets a room when the city has enough checked content for it.
 import { $, $$, clamp, reduced, sleep } from './lib.js';
-import { cardsOf, toldPlaces, shuffle, pick, store } from './explore-data.js';
+import { cardsOf, toldPlaces, shuffle, pick, store, aboutPlace, distractors, sameThing } from './explore-data.js';
 import { earn, doneSet, pointsChip, POINTS } from './points.js';
 import { puppetHTML, GAJU } from './puppet.js';
 import { puppetsFor, KP, HANDS, KP_DEFS, kathputliSVG } from './kathputli.js';
@@ -17,7 +17,7 @@ let S;   // { ctx, run, panel, showTab } from explore.js
 const countGoals = (n, unit) => [Math.round(n / 3), Math.round((2 * n) / 3), n].map((k) => ({ text: `${k} ${unit} right`, short: `${k}`, ok: (r) => r >= k }));
 const GAMES = [
   { id: 'picture', icon: '🖼️', img: 'assets/game-picture-this.webp', title: 'Picture this', blurb: 'Look at the photo. Which of the four is it?', max: 8, unit: 'right',
-    room: 'Miniature parlour', ok: (d) => d.photos.length >= 8, play: playPicture, goals: () => countGoals(8, 'of 8') },
+    room: 'Miniature parlour', ok: (d) => d.photos.filter((x) => distractors(x, d.photos, 2).length >= 2).length >= 8, play: playPicture, goals: () => countGoals(8, 'of 8') },
   { id: 'memory', icon: '🃏', title: 'Memory pairs', blurb: 'Turn two cards at a time. Match each photo to its name.', max: null, unit: 'moves',
     room: 'Bengal room', ok: (d) => d.photos.length >= 6, play: playMemory,
     goals: () => [{ text: 'Find all 6 pairs', short: 'all', ok: () => true }, { text: 'In 16 moves or fewer', short: '≤16', ok: (m) => m <= 16 }, { text: 'In 11 moves or fewer', short: '≤11', ok: (m) => m <= 11 }] },
@@ -48,12 +48,15 @@ export async function renderGames(shared) {
 function gameData(run) {
   const cards = cardsOf(run);
   const places = toldPlaces(run);
-  // photos: facts with a photo (by their title) and written-up places with a photo (by their name)
-  const seen = new Set();
-  const photos = [
-    ...cards.filter((x) => x.img && x.deck !== 'history').map((x) => ({ name: x.title, img: x.img, kind: x.deck, credit: x.credit })),
-    ...places.filter((p) => p.photo).map((p) => ({ name: p.name, img: p.photo.src, kind: 'place', credit: p.image_license || 'Wikimedia Commons' })),
-  ].filter((x) => { const k = x.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  // photos: facts with a photo and written-up places with a photo, each named by what the photo shows, with its
+  // group and kind (explore-data.js) so the wrong answers are always the same kind of thing (12 Nov, Jatin).
+  // A photo that shows something else (pic: null), or the same place told twice, is left out.
+  const photos = [];
+  for (const x of [
+    ...cards.filter((c) => c.img && c.deck !== 'history' && c.pic && c.group).map((c) => ({ name: c.pic, img: c.img, group: c.group, kind: c.kind, credit: c.credit })),
+    ...places.filter((p) => p.photo).map((p) => ({ ...aboutPlace(p), img: p.photo.src, credit: p.image_license || 'Wikimedia Commons' }))
+      .filter((p) => p.pic).map(({ pic, ...p }) => ({ ...p, name: pic })),
+  ]) if (!photos.some((y) => sameThing(y.name, x.name))) photos.push(x);
   const baskets = run.c.sections.filter((s) => s.id !== 'facts' && s.items.length >= 2)
     .map((s) => ({ id: s.id, label: s.label, icon: s.icon, items: s.items }));
   return { cards, places, photos, baskets };
@@ -585,17 +588,16 @@ function finish(g, score, round, { lowerIsBetter = false, line = '', next = null
 const praise = (share) => (share >= 0.9 ? 'Shabash! You know this city.' : share >= 0.6 ? 'Well played!' : share >= 0.3 ? 'A good start. Try again to beat it.' : 'Every explorer starts somewhere. Have a look at the flashcards, then try again.');
 
 // ---------- 1. Picture this ----------
-// A photo of a landmark, a dish, a festival or a place; four names to choose from, the others picked from
-// the same kind where possible (so a dish is mixed with other dishes).
+// A photo of a landmark, a dish, a festival, a person or a place; up to four names to choose from, the others
+// always the same kind of thing (a dish among dishes, a person among people), never one from another group.
 async function playPicture({ area, alive, score, reach, finish }) {
   const { esc, sound } = S.ctx, all = S.run.gameData.photos;
-  const queue = shuffle(all);
+  // only photos that have at least two other things of the same group to stand beside (a person among people)
+  const queue = shuffle(all.filter((x) => distractors(x, all, 2).length >= 2));
   let right = 0;
   for (let i = 0; i < 8 && queue.length; i++) {
     const item = queue.shift();
-    const same = shuffle(all.filter((x) => x !== item && x.kind === item.kind));
-    const others = [...same, ...shuffle(all.filter((x) => x !== item && x.kind !== item.kind))].slice(0, 3);
-    const opts = shuffle([item, ...others]);
+    const opts = shuffle([item, ...distractors(item, all, 3)]);
     score(`Photo ${i + 1} of 8 · ${right} right`);
     area.innerHTML = `
       <figure class="pic-frame"><img id="picImg" src="${esc(item.img)}" alt="A photo from ${esc(S.run.c.name)}. Which one is it?">
