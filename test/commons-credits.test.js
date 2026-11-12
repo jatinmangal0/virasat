@@ -35,3 +35,15 @@ test('credits come from Commons in the site\'s usual form', async () => {
   assert.equal(rows['Shop C'], 'Already credited', 'an existing credit is kept');
   assert.ok(!asked.some((u) => u.includes('example.com')), 'only Commons files are asked about');
 });
+
+test('the three Udaipur dishes get Commons photos, and their credits are filled in', async () => {
+  await fillCredits(t.db, fakeFetch, () => {});
+  const rows = (await t.db.query(`SELECT f.title, f.image FROM facts f JOIN sections s ON s.id = f.section_id
+    WHERE s.city_id = 'udaipur' AND f.title IN ('Dal Baati Churma', 'Gatte ki Sabzi', 'Ker Sangri')`)).rows;
+  assert.equal(rows.length, 3);
+  for (const r of rows) {
+    assert.match(r.image.src, /Special:FilePath\//, `${r.title} has a Commons photo`);
+    assert.match(r.image.page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    assert.equal(r.image.credit, 'Asha Roy, CC BY-SA 4.0, via Wikimedia Commons');
+  }
+});
