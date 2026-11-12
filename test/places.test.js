@@ -44,11 +44,12 @@ test('a place needs a source and a second person before it goes live, and goes b
   const edit = (over) => asha(`/api/admin/places/${lake.id}`, { cityId: 'udaipur', name: lake.name, subcategory: lake.subcategory,
     description: lake.description, latitude: lake.latitude, longitude: lake.longitude, sourceUrl: '', ...over }, 'PUT');
   assert.equal((await edit({ latitude: 'north' })).status, 400, 'coordinates must be numbers');
-  assert.equal((await edit({ sourceUrl: 'https://en.wikipedia.org/wiki/Lake_Pichola' })).status, 200);
+  // the seed already cites Wikipedia (20261112150000), so add a different source: that is a change of wording
+  assert.equal((await edit({ sourceUrl: 'https://www.britannica.com/place/Lake-Pichola' })).status, 200);
   assert.equal((await asha(`/api/admin/places/${lake.id}/verify`, {})).status, 403, 'four eyes');
   assert.equal((await neel(`/api/admin/places/${lake.id}/verify`, {})).status, 200);
   assert.ok((await publicNames('udaipur')).includes('Lake Pichola'));
-  const r = await edit({ sourceUrl: 'https://en.wikipedia.org/wiki/Lake_Pichola', description: lake.description + ' Boats cross it.' });
+  const r = await edit({ sourceUrl: 'https://www.britannica.com/place/Lake-Pichola', description: lake.description + ' Boats cross it.' });
   assert.equal(r.body.backToCheck, true);
   assert.ok(!(await publicNames('udaipur')).includes('Lake Pichola'), 'hidden again until re-checked');
 });

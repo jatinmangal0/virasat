@@ -14,6 +14,8 @@ before(async () => {
     WHERE s.city_id = 'kolkata' AND s.slug = 'food' ORDER BY f.sort_order, f.id`)).rows;
   [dish] = rows;
   await t.db.query("UPDATE facts SET status = 'verified', authors = '{}' WHERE id = $1", [dish.id]);
+  // the dishes come with sourced recipes (20261112150000); start this dish with none, as an editor would
+  await t.db.query('DELETE FROM recipes WHERE fact_id = $1', [dish.id]);
   other = (await t.db.query(`SELECT f.* FROM facts f JOIN sections s ON s.id = f.section_id WHERE s.slug <> 'food' LIMIT 1`)).rows[0];
 });
 after(() => t.stop());
