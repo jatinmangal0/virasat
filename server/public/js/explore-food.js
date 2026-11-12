@@ -161,7 +161,7 @@ function openDish(i) {
     <article class="fd-card${img ? '' : ' no-photo'}" role="dialog" aria-modal="true" aria-labelledby="fdDishName" tabindex="-1">
       <button type="button" class="fd-x" aria-label="Close">×</button>
       ${img ? `<figure class="fd-photo"><img src="${esc(fit(img, 900))}" alt="${esc(d.image.caption || d.title)}">
-        ${d.image.credit ? `<figcaption>${d.image.page ? `<a href="${esc(d.image.page)}" target="_blank" rel="noopener">Photo: ${esc(d.image.credit)}</a>` : `Photo: ${esc(d.image.credit)}`}</figcaption>` : ''}</figure>` : ''}
+        ${d.image.credit || d.image.page ? `<figcaption>${d.image.page ? `<a href="${esc(d.image.page)}" target="_blank" rel="noopener">Photo: ${esc(d.image.credit || 'Wikimedia Commons')}</a>` : `Photo: ${esc(d.image.credit)}`}</figcaption>` : ''}</figure>` : ''}
       <div class="fd-info">
         <p class="fd-kind">${esc(S.run.c.name)} · Food</p>
         <h2 id="fdDishName">${esc(d.title)}</h2>

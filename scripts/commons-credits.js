@@ -1,4 +1,4 @@
-// Fills in the photo credit of a heritage place whose photo is a Wikimedia Commons file but has no credit yet
+// Fills in the photo credit of a heritage place (or a dish, facts.image) whose photo is a Wikimedia Commons file but has no credit yet
 // (10 Nov: Food shop photos were added by file name, and this sandbox could not read Commons to copy the
 // photographer and licence). Vercel runs it on production builds, before the Cloudinary sync. It asks the
 // Commons API for each file's author and licence and writes "Author, Licence, via Wikimedia Commons", the same
@@ -35,6 +35,18 @@ export async function fillCredits(db, fetchFn = globalThis.fetch, log = console.
       await db.query("UPDATE heritage_places SET image_license = $2 WHERE id = $1 AND COALESCE(image_license, '') = ''", [p.id, credit]);
       filled++;
     } catch (e) { log(`  no credit for place ${p.id}: ${e.message}`); }
+  }
+  // dish photos (facts.image) added the same way: { src | original: Special:FilePath link, credit: '' }
+  const facts = (await db.query(`SELECT id, image FROM facts WHERE image IS NOT NULL AND COALESCE(image->>'credit', '') = ''`)).rows;
+  for (const f of facts) {
+    const m = FILE.exec(f.image.original || '') || FILE.exec(f.image.src || '');
+    if (!m) continue;
+    try {
+      const credit = await creditFor(m[1], fetchFn);
+      if (!credit) continue;
+      await db.query("UPDATE facts SET image = image || jsonb_build_object('credit', $2::text) WHERE id = $1 AND COALESCE(image->>'credit', '') = ''", [f.id, credit]);
+      filled++;
+    } catch (e) { log(`  no credit for fact ${f.id}: ${e.message}`); }
   }
   log(`Commons credits: ${filled} filled in.`);
   return filled;
