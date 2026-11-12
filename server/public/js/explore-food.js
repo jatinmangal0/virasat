@@ -91,8 +91,8 @@ function rasoiHTML(c, rig, f) {
           ${f.steam.map(([x, y], i) => `<span class="fd-puff" style="--x:${x}%; --y:${y}%; --d:${i * 0.7}s" aria-hidden="true"></span><span class="fd-puff" style="--x:${x}%; --y:${y}%; --d:${i * 0.7 + 1.3}s" aria-hidden="true"></span>`).join('')}
         </div>
       </div>
-      <div class="fd-bubble fd-say-rasoi" id="fdSay2"><p>Sit, sit! Let's see what ${esc(c.name)} cooks.</p>
-        <button type="button" class="fd-next" id="fdToThali">Explore the food →</button></div>
+      <div class="fd-bubble fd-say-rasoi" id="fdSay2"><p>Sit, sit! Let's see what ${esc(c.name)} cooks.</p></div>
+      <button type="button" class="fd-cta" id="fdToThali">Explore the food <span aria-hidden="true">→</span></button>
     </section>`;
 }
 
