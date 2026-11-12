@@ -23,23 +23,26 @@ export function puppetHTML(rig, { cls = '', alt = '' } = {}) {
   </span>`;
 }
 
-// Gaju (assets/gaju.webp, 418 × 301): trunk, ear, front legs, back legs and tail move; the body and blanket stay.
+// Gaju (assets/gaju.webp, the team's full picture with all four legs, 12 Nov; rig in 418 × 301 units): trunk, ear,
+// the lifted front leg, the two front feet, the back feet and the tail move; the body and blanket stay.
 export const GAJU = {
   src: 'assets/gaju.webp', w: 418, h: 301,
   parts: [
     // the body, with the trunk, the legs and the tail cut away (they sit underneath and show through)
     { name: 'body', z: 0, pin: [200, 150],
-      clip: [[82, 0], [418, 0], [418, 116], [352, 116], [352, 156], [418, 156], [418, 301], [304, 301], [304, 252], [112, 252], [112, 301], [0, 301], [0, 128], [58, 128], [84, 64]] },
-    { name: 'trunk', z: -1, pin: [62, 120], move: 'pp-trunk',
-      clip: [[0, 0], [90, 0], [96, 70], [92, 140], [12, 140], [0, 118]] },
-    { name: 'ear', z: 1, pin: [146, 96], move: 'pp-flap',
-      clip: [[136, 50], [176, 44], [208, 58], [216, 96], [208, 132], [180, 150], [150, 146], [138, 120]] },
-    { name: 'legs-front', z: -1, pin: [165, 236], move: 'pp-swing',
-      clip: [[104, 226], [212, 226], [212, 301], [104, 301]] },
-    { name: 'legs-back', z: -1, pin: [262, 240], move: 'pp-swing pp-late',
-      clip: [[212, 230], [312, 230], [312, 301], [212, 301]] },
-    { name: 'tail', z: -1, pin: [350, 136], move: 'pp-wag',
-      clip: [[336, 110], [418, 110], [418, 160], [336, 160]] },
+      clip: [[54, 0], [418, 0], [418, 120], [360, 120], [360, 152], [418, 152], [418, 301], [300, 301], [300, 244], [112, 244], [104, 200], [100, 150], [0, 150], [0, 92], [16, 92], [58, 80], [54, 46]] },
+    { name: 'trunk', z: -1, pin: [56, 82], move: 'pp-trunk',
+      clip: [[0, 0], [62, 0], [66, 50], [70, 92], [16, 100], [0, 96]] },
+    { name: 'ear', z: 1, pin: [150, 96], move: 'pp-flap',
+      clip: [[150, 46], [180, 44], [204, 58], [210, 96], [204, 132], [180, 150], [152, 148], [146, 120], [150, 100]] },
+    { name: 'leg-up', z: -1, pin: [106, 180], move: 'pp-swing pp-late',
+      clip: [[0, 140], [128, 140], [132, 200], [132, 252], [0, 252]] },
+    { name: 'legs-front', z: -1, pin: [158, 244], move: 'pp-swing',
+      clip: [[108, 220], [206, 220], [206, 301], [108, 301]] },
+    { name: 'legs-back', z: -1, pin: [256, 248], move: 'pp-swing pp-late',
+      clip: [[206, 220], [304, 220], [304, 301], [206, 301]] },
+    { name: 'tail', z: -1, pin: [358, 138], move: 'pp-wag',
+      clip: [[352, 116], [418, 116], [418, 156], [352, 156]] },
   ],
 };
 
