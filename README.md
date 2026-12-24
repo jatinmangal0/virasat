@@ -27,3 +27,20 @@ npm test
 - **Images:** files live in Cloudinary and the database keeps only their links and credits. Set `CLOUDINARY_URL` on Vercel (or the three parts `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`); each production build then runs `scripts/cloudinary-sync.js`, which uploads the team's artwork (city stamps and posters) and copies any photo still linked elsewhere (Wikimedia Commons) into Cloudinary, keeping the original link beside it. Editors can upload photos on the editor page. Gaju (`assets/gaju.webp`) and the white dove that carries the scroll (`assets/dove.webp`) ship with the site. The arrival scenes are drawn in code (`server/public/js/hero.js`).
 - **Signing in:** the scroll asks visitors to sign in before it opens. Google sign-in (button plus One Tap) is the main way once `GOOGLE_CLIENT_ID` is set on Vercel; email and password stays as the fallback. Phone login runs as a demo (code shown on screen) only while Google is not set up; `DEMO_PHONE_LOGIN=on` or `off` overrides that.
 - **Admin emails:** anyone who signs in with Google using an address in the `admin_emails` table (or the `ADMIN_EMAILS` setting) becomes an admin and sees the Admin page link in the menu. Password accounts never count, because their email was never checked.
+
+## Team
+
+Virasat was made by a team of 8 students who shared the work equally. Changes to the website were submitted through Jatin's account using an AI coding assistant (Claude), following the team's plan, designs and checked content. Each member has also added their own document and code change from their own GitHub account.
+
+| Member | Part | Document |
+| --- | --- | --- |
+| Akriti | Literature review: similar apps and sites | [docs/LITERATURE-REVIEW.md](docs/LITERATURE-REVIEW.md) |
+| Aksh | Heritage places data | [docs/PLACES-DATA.md](docs/PLACES-DATA.md) |
+| Arjun | Testing on phones, laptops and night mode | [docs/TESTING.md](docs/TESTING.md) |
+| Arya | Design and look | [docs/DESIGN.md](docs/DESIGN.md) |
+| Ayushi | User guide for students and teachers | [docs/USER-GUIDE.md](docs/USER-GUIDE.md) |
+| Caitlin | Fact checking | [docs/FACT-CHECKING.md](docs/FACT-CHECKING.md) |
+| Divyanshi | How Virasat can pay for itself | [docs/MONETISATION.md](docs/MONETISATION.md) |
+| Jatin | Project lead: ran the project, turned the team's decisions into changes with the AI assistant, checked and put each change live | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+
+Built for Smart India Hackathon 2026, problem statement 26197: "Student Innovation: ideas that showcase the rich cultural heritage and traditions of India". Every fact on the site has a source and was checked by a second team member.
