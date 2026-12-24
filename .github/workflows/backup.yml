@@ -10,6 +10,14 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
+      - name: Check the DATABASE_URL secret is set
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL secret is missing. Add it under Settings > Secrets and variables > Actions (use Neon's direct, non-pooled connection string)."
+            exit 1
+          fi
       - name: Dump the database
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
